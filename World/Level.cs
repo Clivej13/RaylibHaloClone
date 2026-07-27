@@ -28,6 +28,7 @@ public sealed partial class Level
     private const string BoardingPodDoorName = "Boarding Pod Door";
 
     private const bool BuildArenaLayout = false;
+    private const bool LogShipLayoutIntegration = true;
 
     private const int PlatformCount = 7;
     private const float CentralPlatformSize = 2.8f;
@@ -68,8 +69,8 @@ public sealed partial class Level
     private readonly List<InteractableSwitch> switches = new();
     private readonly List<WorldInteractable> worldObjects = new();
     private readonly BoardingPodModule boardingPod;
-    private readonly PerimeterCorridorModule perimeterCorridor;
-    private readonly CargoStorageBayModule cargoStorageBay;
+    private readonly BoardingEntranceModule boardingEntrance;
+    private readonly ShipLayoutBuilder shipLayout;
     private readonly List<ModuleConnection> moduleConnections = new();
     private readonly BoardingPodCrashSiteModule boardingPodCrashSite;
     private readonly SpawnPointObject spawnPoint;
@@ -77,21 +78,13 @@ public sealed partial class Level
 
     public Level()
     {
-        boardingPod = new BoardingPodModule(new Vector3(-18f, 0f, -17.35f), ModuleFacing.North);
-        perimeterCorridor = new PerimeterCorridorModule(
-            new Vector3(-18f, 0f, -13.25f),
-            ModuleFacing.North,
-            sideDoorCount: 3,
-            hasBreachGap: true,
-            sideDoorSpacing: 10f,
-            startSideDoorMargin: 15f,
-            endSideDoorMargin: 15f);
-        boardingPodCrashSite = new BoardingPodCrashSiteModule(perimeterCorridor.Origin, perimeterCorridor.Facing);
-        cargoStorageBay = new CargoStorageBayModule(new Vector3(-18f, 0f, -5.35f));
-        ModuleConnectionPoint storagePoint = perimeterCorridor.ConnectionPoints.Single(point => point.Id == "perimeter-side-2");
-        moduleConnections.Add(ModuleConnection.Connect("connection-perimeter-cargo", storagePoint, cargoStorageBay.Entrance));
-        foreach (ModuleConnectionPoint point in perimeterCorridor.ConnectionPoints.Where(point => !point.IsResolved))
-            moduleConnections.Add(ModuleConnection.Seal($"sealed-{point.Id}", point));
+        shipLayout = new ShipLayoutBuilder();
+        moduleConnections.AddRange(shipLayout.Connections);
+        boardingEntrance = new BoardingEntranceModule(shipLayout.BoardingEntrance);
+        boardingPod = new BoardingPodModule(boardingEntrance.PodOrigin, boardingEntrance.PodFacing);
+        boardingPodCrashSite = new BoardingPodCrashSiteModule(boardingEntrance.CrashSiteOrigin, boardingEntrance.CrashSiteFacing);
+        if (LogShipLayoutIntegration)
+            Console.WriteLine($"[Ship Layout] Origin: {shipLayout.Origin}; boarding entrance: {shipLayout.BoardingEntrance.Position}");
         spawnPoint = new SpawnPointObject(boardingPod.SpawnPosition, boardingPod.SpawnLookDirection);
         exitZone = new ExitZoneObject(new Vector3(0f, 0.95f, 16f), new Vector3(3f, 2.1f, 3f));
         PlayerSpawnPosition = spawnPoint.Position;
@@ -112,8 +105,8 @@ public sealed partial class Level
             BuildPlatformingRoute();
         }
         AddLevelObjects(boardingPod.Objects);
-        AddLevelObjects(perimeterCorridor.Objects);
-        AddLevelObjects(cargoStorageBay.Objects);
+        AddLevelObjects(boardingEntrance.Objects);
+        AddLevelObjects(shipLayout.Objects);
         AddLevelObjects(boardingPodCrashSite.Objects);
         BuildInteractiveObjects();
     }
@@ -185,11 +178,10 @@ public sealed partial class Level
     {
         if (BuildArenaLayout)
         {
-            Raylib.DrawPlane(Vector3.Zero, new Vector2(ArenaHalfSize * 2f, ArenaHalfSize * 2f), LightsOn ? LitFloorColor : DarkFloorColor);
-        }
-        else
-        {
-            Raylib.DrawPlane(new Vector3(-18f, 0f, -13.25f), new Vector2(58f, 16f), LightsOn ? LitFloorColor : DarkFloorColor);
+            Raylib.DrawPlane(
+                Vector3.Zero,
+                new Vector2(ArenaHalfSize * 2f, ArenaHalfSize * 2f),
+                LightsOn ? LitFloorColor : DarkFloorColor);
         }
 
         foreach (ILevelObject levelObject in levelObjects)
@@ -229,7 +221,7 @@ public sealed partial class Level
 
         AddSwitch(new InteractableSwitch(SwitchType.LinkedDoor, boardingPod.SwitchPosition, boardingPod.SwitchSize, boardingPod.SwitchFaceDirection, BoardingPodDoorName));
         foreach (ModuleConnection connection in moduleConnections)
-        foreach (InteractableSwitch interactableSwitch in connection.Switches) AddSwitch(interactableSwitch);
+            foreach (InteractableSwitch interactableSwitch in connection.Switches) AddSwitch(interactableSwitch);
 
         if (BuildArenaLayout)
         {
