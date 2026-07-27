@@ -37,6 +37,9 @@ public sealed class CargoStorageBayModule
         float side = (Width - DoorWidth) / 2f;
         AddSolid(new(-Width / 2f + side / 2f, Height / 2f, -Depth / 2f + WallThickness / 2f), new(side, Height, WallThickness));
         AddSolid(new(Width / 2f - side / 2f, Height / 2f, -Depth / 2f + WallThickness / 2f), new(side, Height, WallThickness));
+        // Complete the entrance wall above the moving door instead of leaving a gap to the ceiling.
+        float lintelHeight = Height - DoorHeight;
+        AddSolid(new(0f, DoorHeight + lintelHeight / 2f, -Depth / 2f + WallThickness / 2f), new(DoorWidth, lintelHeight, WallThickness));
         // A compact central stack leaves more than two metres of circulation space on every side.
         for (int layer = 0; layer < 3; layer++)
         for (int column = -1; column <= 1; column++)

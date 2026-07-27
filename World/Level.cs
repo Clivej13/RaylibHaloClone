@@ -70,6 +70,7 @@ public sealed partial class Level
     private readonly BoardingPodModule boardingPod;
     private readonly PerimeterCorridorModule perimeterCorridor;
     private readonly CargoStorageBayModule cargoStorageBay;
+    private readonly ShipLayoutBuilder shipLayout;
     private readonly List<ModuleConnection> moduleConnections = new();
     private readonly BoardingPodCrashSiteModule boardingPodCrashSite;
     private readonly SpawnPointObject spawnPoint;
@@ -92,6 +93,8 @@ public sealed partial class Level
         moduleConnections.Add(ModuleConnection.Connect("connection-perimeter-cargo", storagePoint, cargoStorageBay.Entrance));
         foreach (ModuleConnectionPoint point in perimeterCorridor.ConnectionPoints.Where(point => !point.IsResolved))
             moduleConnections.Add(ModuleConnection.Seal($"sealed-{point.Id}", point));
+        shipLayout = new ShipLayoutBuilder(new Vector3(10f, 0f, 30f));
+        moduleConnections.AddRange(shipLayout.Connections);
         spawnPoint = new SpawnPointObject(boardingPod.SpawnPosition, boardingPod.SpawnLookDirection);
         exitZone = new ExitZoneObject(new Vector3(0f, 0.95f, 16f), new Vector3(3f, 2.1f, 3f));
         PlayerSpawnPosition = spawnPoint.Position;
@@ -114,6 +117,7 @@ public sealed partial class Level
         AddLevelObjects(boardingPod.Objects);
         AddLevelObjects(perimeterCorridor.Objects);
         AddLevelObjects(cargoStorageBay.Objects);
+        AddLevelObjects(shipLayout.Objects);
         AddLevelObjects(boardingPodCrashSite.Objects);
         BuildInteractiveObjects();
     }
