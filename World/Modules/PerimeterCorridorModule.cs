@@ -11,15 +11,12 @@ public sealed class PerimeterCorridorModule
     private const float FloorThickness = 0.1f;
     private const float DoorWidth = 2.2f;
     private const float DoorHeight = 2.7f;
-    private const float SwitchInset = 0.08f;
-    private const float SwitchHeight = 1.15f;
     private const float DefaultSideDoorSpacing = 3f;
     private const float DefaultStartSideDoorMargin = 3f;
     private const float DefaultEndSideDoorMargin = 3f;
 
     private readonly List<ILevelObject> objects = new();
-    private readonly List<Door> doors = new();
-    private readonly List<InteractableSwitch> switches = new();
+    private readonly List<ModuleConnectionPoint> connectionPoints = new();
 
     public PerimeterCorridorModule(
         Vector3 origin,
@@ -51,8 +48,7 @@ public sealed class PerimeterCorridorModule
     private float Length { get; }
     public IEnumerable<BoundingBox> CollisionBoxes => objects.OfType<ISolidLevelObject>().Select(obj => obj.CollisionBox);
     public IReadOnlyList<ILevelObject> Objects => objects;
-    public IReadOnlyList<Door> Doors => doors;
-    public IReadOnlyList<InteractableSwitch> Switches => switches;
+    public IReadOnlyList<ModuleConnectionPoint> ConnectionPoints => connectionPoints;
 
     public Vector3 TransformPoint(Vector3 local) => Origin + TransformDirection(local);
 
@@ -84,17 +80,15 @@ public sealed class PerimeterCorridorModule
         float[] sideDoorCenters = CalculateSideDoorCenters();
         AddWallWithOpenings(Width / 2f - WallThickness / 2f, sideDoorCenters);
 
-        AddEndWall(-Length / 2f + WallThickness / 2f, "West End Door", 1f);
-        AddEndWall(Length / 2f - WallThickness / 2f, "East End Door", -1f);
+        AddEndWall(-Length / 2f + WallThickness / 2f, "west", -Vector3.UnitX);
+        AddEndWall(Length / 2f - WallThickness / 2f, "east", Vector3.UnitX);
 
         for (int i = 0; i < sideDoorCenters.Length; i++)
         {
-            string name = $"Perimeter Side Door {i + 1}";
-            Vector3 doorPosition = TransformPoint(new Vector3(sideDoorCenters[i], DoorHeight / 2f, Width / 2f - WallThickness / 2f));
-            Vector3 doorSize = TransformSize(new Vector3(DoorWidth, DoorHeight, WallThickness));
-            AddDoorAndSwitch(name, doorPosition, doorSize,
-                new Vector3(sideDoorCenters[i] - DoorWidth / 2f - 0.45f, SwitchHeight, Width / 2f - WallThickness - SwitchInset),
-                new Vector3(0.35f, 0.8f, 0.65f), -Vector3.UnitZ);
+            AddConnectionPoint($"side-{i + 1}",
+                new Vector3(sideDoorCenters[i], DoorHeight / 2f, Width / 2f - WallThickness / 2f),
+                new Vector3(DoorWidth, DoorHeight, WallThickness), Vector3.UnitZ,
+                new Vector3(-DoorWidth / 2f - 0.45f, -DoorHeight / 2f + 1.15f, 0f));
         }
     }
 
@@ -142,22 +136,22 @@ public sealed class PerimeterCorridorModule
         AddSolid(new Vector3(startX + segmentLength / 2f, Height / 2f, localZ), new Vector3(segmentLength, Height, WallThickness));
     }
 
-    private void AddEndWall(float localX, string doorName, float switchSide)
+    private void AddEndWall(float localX, string id, Vector3 outwardNormal)
     {
         float sideSegmentWidth = (Width - DoorWidth) / 2f;
         AddSolid(new Vector3(localX, Height / 2f, -Width / 2f + sideSegmentWidth / 2f), new Vector3(WallThickness, Height, sideSegmentWidth));
         AddSolid(new Vector3(localX, Height / 2f, Width / 2f - sideSegmentWidth / 2f), new Vector3(WallThickness, Height, sideSegmentWidth));
-        Vector3 doorPosition = TransformPoint(new Vector3(localX, DoorHeight / 2f, 0f));
-        Vector3 doorSize = TransformSize(new Vector3(WallThickness, DoorHeight, DoorWidth));
-        AddDoorAndSwitch(doorName, doorPosition, doorSize,
-            new Vector3(localX + switchSide * (WallThickness + SwitchInset), SwitchHeight, -DoorWidth / 2f - 0.45f),
-            new Vector3(0.65f, 0.8f, 0.35f), Vector3.UnitZ);
+        AddConnectionPoint(id, new Vector3(localX, DoorHeight / 2f, 0f), new Vector3(WallThickness, DoorHeight, DoorWidth), outwardNormal,
+            new Vector3(0f, -DoorHeight / 2f + 1.15f, -DoorWidth / 2f - 0.45f));
     }
 
-    private void AddDoorAndSwitch(string name, Vector3 doorPosition, Vector3 doorSize, Vector3 localSwitchPosition, Vector3 localSwitchSize, Vector3 localSwitchFaceDirection)
+    private void AddConnectionPoint(string id, Vector3 localPosition, Vector3 localSize, Vector3 localNormal, Vector3 localButtonOffset)
     {
-        doors.Add(new Door(name, doorPosition, doorSize, new Color(84, 92, 112, 255), new Color(72, 150, 190, 130)));
-        switches.Add(new InteractableSwitch(SwitchType.LinkedDoor, TransformPoint(localSwitchPosition), TransformSize(localSwitchSize), TransformDirection(localSwitchFaceDirection), name));
+        float lintelHeight = Height - DoorHeight;
+        AddSolid(new Vector3(localPosition.X, DoorHeight + lintelHeight / 2f, localPosition.Z),
+            new Vector3(localSize.X, lintelHeight, localSize.Z));
+        connectionPoints.Add(new ModuleConnectionPoint($"perimeter-{id}", TransformPoint(localPosition), TransformSize(localSize),
+            TransformDirection(localNormal), TransformDirection(localButtonOffset)));
     }
 
     private void AddSolid(Vector3 localPosition, Vector3 localSize) => objects.Add(new WallObject(TransformPoint(localPosition), TransformSize(localSize)));

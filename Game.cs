@@ -169,13 +169,26 @@ public sealed class Game : IDisposable
 
         foreach (IInteractable interactable in level.Interactables)
         {
-            if (!interactable.IsActive || !interactable.CanInteract(player))
+            bool canTarget = interactable is InteractableSwitch interactableSwitch
+                ? interactableSwitch.IsFacing(player) && (interactableSwitch.ControlledDoor is not null || interactableSwitch.CanInteract(player))
+                : interactable.CanInteract(player);
+            if (!interactable.IsActive || !canTarget)
             {
                 continue;
             }
 
             RayCollision collision = Raylib.GetRayCollisionBox(ray, interactable.Bounds);
-            if (collision.Hit && collision.Distance <= closestDistance)
+            if (!collision.Hit || collision.Distance > closestDistance)
+            {
+                continue;
+            }
+
+            bool blocked = level.CollisionBoxes.Any(box =>
+            {
+                RayCollision obstruction = Raylib.GetRayCollisionBox(ray, box);
+                return obstruction.Hit && obstruction.Distance + 0.01f < collision.Distance;
+            });
+            if (!blocked)
             {
                 closest = interactable;
                 closestDistance = collision.Distance;
