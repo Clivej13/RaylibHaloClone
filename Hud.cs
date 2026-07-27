@@ -113,7 +113,7 @@ public sealed class Hud
         Raylib.DrawFPS(Padding, Padding);
         Raylib.DrawText($"Position: {player.Position.X,6:0.00}, {player.Position.Y,5:0.00}, {player.Position.Z,6:0.00}", Padding, Padding + 32, 20, Color.RayWhite);
         Raylib.DrawText($"Speed: {player.CurrentHorizontalSpeed:0.00} m/s", Padding, Padding + 58, 20, Color.RayWhite);
-        Raylib.DrawText($"Targets: {livingEnemies}", Padding, Padding + 84, 20, Color.RayWhite);
+        Raylib.DrawText($"Remaining targets: {livingEnemies}", Padding, Padding + 84, 20, Color.RayWhite);
         Raylib.DrawText(objectiveText, Padding, Padding + 110, 20, objectiveColor);
     }
 
