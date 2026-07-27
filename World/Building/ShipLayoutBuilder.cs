@@ -11,7 +11,7 @@ public sealed class ShipLayoutBuilder
 {
     public const float CorridorSpacing = 16f;
     public const float RowSpacing = 8f;
-    private const float CorridorLength = 72f;
+    private const float CorridorLength = 80f;
     private const float RoomWidth = CorridorSpacing - ShipCorridorModule.Width;
     private const float RoomDepth = 7.4f;
 
@@ -34,13 +34,24 @@ public sealed class ShipLayoutBuilder
     private readonly List<ModuleConnection> connections = new();
     private readonly List<ShipRoomModule> rooms = new();
 
-    public ShipLayoutBuilder(Vector3 origin)
+    /// <summary>
+    /// Builds outward from an existing north-side entrance. The entrance joins the north end of the
+    /// left spine, so the damaged corridor and cargo bay remain the only route into the ship.
+    /// </summary>
+    public ShipLayoutBuilder(ModuleConnectionPoint entrance)
     {
-        Origin = origin;
+        Entrance = entrance;
+        // Keep the two wall slabs adjacent rather than coincident. Their connection points remain within
+        // ModuleConnection's tolerance and the door is centred on the shared module boundary.
+        Vector3 corridorJoin = entrance.Position + entrance.OutwardNormal * ShipRoomModule.WallThickness;
+        Vector3 leftSpineOrigin = corridorJoin - new Vector3(0f, ShipRoomModule.DoorHeight / 2f,
+            -CorridorLength / 2f + ShipRoomModule.WallThickness / 2f);
+        Origin = leftSpineOrigin + Vector3.UnitX * CorridorSpacing;
         Build();
     }
 
     public Vector3 Origin { get; }
+    public ModuleConnectionPoint Entrance { get; }
     public IReadOnlyList<ILevelObject> Objects => objects;
     public IReadOnlyList<ModuleConnection> Connections => connections;
     public IReadOnlyList<ShipRoomModule> Rooms => rooms;
@@ -62,6 +73,7 @@ public sealed class ShipLayoutBuilder
         objects.AddRange(left.Objects);
         objects.AddRange(centre.Objects);
         objects.AddRange(right.Objects);
+        Connect("cargo-to-left-corridor", Entrance, left.Connection("north"));
 
         for (int rowIndex = 0; rowIndex < LayoutRows.Count; rowIndex++)
         {
@@ -100,15 +112,16 @@ public sealed class ShipLayoutBuilder
     {
         // The bridge lift caps the central spine. The three southern destinations validate end connections;
         // the YX/XY bottom notation means the outer engines have no undesigned doorway toward the reactor.
-        ShipRoomModule bridgeLift = EndRoom("lift-bridge", "Lift to Bridge", Origin + new Vector3(0f, 0f, -40f),
+        float terminationOffset = CorridorLength / 2f + 4f;
+        ShipRoomModule bridgeLift = EndRoom("lift-bridge", "Lift to Bridge", Origin + new Vector3(0f, 0f, -terminationOffset),
             8f, 8f, RoomDoorwaySides.South, RoomVisualProfile.Lift);
         Connect("central-to-bridge-lift", centre.Connection("north"), bridgeLift.Connection(RoomDoorwaySides.South));
 
-        ShipRoomModule leftEngine = EndRoom("left-engine", BottomLayout.LeftDestination, Origin + new Vector3(-CorridorSpacing, 0f, 40f),
+        ShipRoomModule leftEngine = EndRoom("left-engine", BottomLayout.LeftDestination, Origin + new Vector3(-CorridorSpacing, 0f, terminationOffset),
             12f, 8f, RoomDoorwaySides.North, RoomVisualProfile.Engine);
-        ShipRoomModule reactor = EndRoom("reactor", BottomLayout.CentreDestination, Origin + new Vector3(0f, 0f, 40f),
+        ShipRoomModule reactor = EndRoom("reactor", BottomLayout.CentreDestination, Origin + new Vector3(0f, 0f, terminationOffset),
             12f, 8f, RoomDoorwaySides.North, RoomVisualProfile.Reactor);
-        ShipRoomModule rightEngine = EndRoom("right-engine", BottomLayout.RightDestination, Origin + new Vector3(CorridorSpacing, 0f, 40f),
+        ShipRoomModule rightEngine = EndRoom("right-engine", BottomLayout.RightDestination, Origin + new Vector3(CorridorSpacing, 0f, terminationOffset),
             12f, 8f, RoomDoorwaySides.North, RoomVisualProfile.Engine);
         Connect("left-corridor-to-engine", left.Connection("south"), leftEngine.Connection(RoomDoorwaySides.North));
         Connect("central-corridor-to-reactor", centre.Connection("south"), reactor.Connection(RoomDoorwaySides.North));

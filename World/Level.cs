@@ -28,6 +28,7 @@ public sealed partial class Level
     private const string BoardingPodDoorName = "Boarding Pod Door";
 
     private const bool BuildArenaLayout = false;
+    private const bool LogShipLayoutIntegration = true;
 
     private const int PlatformCount = 7;
     private const float CentralPlatformSize = 2.8f;
@@ -93,8 +94,10 @@ public sealed partial class Level
         moduleConnections.Add(ModuleConnection.Connect("connection-perimeter-cargo", storagePoint, cargoStorageBay.Entrance));
         foreach (ModuleConnectionPoint point in perimeterCorridor.ConnectionPoints.Where(point => !point.IsResolved))
             moduleConnections.Add(ModuleConnection.Seal($"sealed-{point.Id}", point));
-        shipLayout = new ShipLayoutBuilder(new Vector3(10f, 0f, 30f));
+        shipLayout = new ShipLayoutBuilder(cargoStorageBay.Exit);
         moduleConnections.AddRange(shipLayout.Connections);
+        if (LogShipLayoutIntegration)
+            Console.WriteLine($"[Ship Layout] Origin: {shipLayout.Origin}; entrance: {shipLayout.Entrance.Position}");
         spawnPoint = new SpawnPointObject(boardingPod.SpawnPosition, boardingPod.SpawnLookDirection);
         exitZone = new ExitZoneObject(new Vector3(0f, 0.95f, 16f), new Vector3(3f, 2.1f, 3f));
         PlayerSpawnPosition = spawnPoint.Position;
