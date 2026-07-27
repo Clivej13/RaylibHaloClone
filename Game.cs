@@ -175,7 +175,17 @@ public sealed class Game : IDisposable
             }
 
             RayCollision collision = Raylib.GetRayCollisionBox(ray, interactable.Bounds);
-            if (collision.Hit && collision.Distance <= closestDistance)
+            if (!collision.Hit || collision.Distance > closestDistance)
+            {
+                continue;
+            }
+
+            bool blocked = level.CollisionBoxes.Any(box =>
+            {
+                RayCollision obstruction = Raylib.GetRayCollisionBox(ray, box);
+                return obstruction.Hit && obstruction.Distance + 0.01f < collision.Distance;
+            });
+            if (!blocked)
             {
                 closest = interactable;
                 closestDistance = collision.Distance;

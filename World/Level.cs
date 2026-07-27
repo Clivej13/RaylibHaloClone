@@ -69,6 +69,8 @@ public sealed partial class Level
     private readonly List<WorldInteractable> worldObjects = new();
     private readonly BoardingPodModule boardingPod;
     private readonly PerimeterCorridorModule perimeterCorridor;
+    private readonly CargoStorageBayModule cargoStorageBay;
+    private readonly List<ModuleConnection> moduleConnections = new();
     private readonly BoardingPodCrashSiteModule boardingPodCrashSite;
     private readonly SpawnPointObject spawnPoint;
     private readonly ExitZoneObject exitZone;
@@ -85,6 +87,11 @@ public sealed partial class Level
             startSideDoorMargin: 15f,
             endSideDoorMargin: 15f);
         boardingPodCrashSite = new BoardingPodCrashSiteModule(perimeterCorridor.Origin, perimeterCorridor.Facing);
+        cargoStorageBay = new CargoStorageBayModule(new Vector3(-18f, 0f, -5.35f));
+        ModuleConnectionPoint storagePoint = perimeterCorridor.ConnectionPoints.Single(point => point.Id == "perimeter-side-2");
+        moduleConnections.Add(ModuleConnection.Connect("connection-perimeter-cargo", storagePoint, cargoStorageBay.Entrance));
+        foreach (ModuleConnectionPoint point in perimeterCorridor.ConnectionPoints.Where(point => !point.IsResolved))
+            moduleConnections.Add(ModuleConnection.Seal($"sealed-{point.Id}", point));
         spawnPoint = new SpawnPointObject(boardingPod.SpawnPosition, boardingPod.SpawnLookDirection);
         exitZone = new ExitZoneObject(new Vector3(0f, 0.95f, 16f), new Vector3(3f, 2.1f, 3f));
         PlayerSpawnPosition = spawnPoint.Position;
@@ -106,6 +113,7 @@ public sealed partial class Level
         }
         AddLevelObjects(boardingPod.Objects);
         AddLevelObjects(perimeterCorridor.Objects);
+        AddLevelObjects(cargoStorageBay.Objects);
         AddLevelObjects(boardingPodCrashSite.Objects);
         BuildInteractiveObjects();
     }
@@ -151,7 +159,7 @@ public sealed partial class Level
             return;
         }
 
-        doors.FirstOrDefault(door => door.Name == targetDoorName)?.Open();
+        doors.FirstOrDefault(door => door.Id == targetDoorName)?.Open();
     }
 
     public void ResetInteractiveState()
@@ -211,10 +219,11 @@ public sealed partial class Level
         }
 
         AddDoor(new Door(BoardingPodDoorName, boardingPod.DoorPosition, boardingPod.DoorSize, new Color(84, 112, 132, 255), new Color(72, 170, 190, 130)));
-        foreach (Door door in perimeterCorridor.Doors) AddDoor(door);
+        foreach (ModuleConnection connection in moduleConnections) AddDoor(connection.Door);
 
         AddSwitch(new InteractableSwitch(SwitchType.LinkedDoor, boardingPod.SwitchPosition, boardingPod.SwitchSize, boardingPod.SwitchFaceDirection, BoardingPodDoorName));
-        foreach (InteractableSwitch interactableSwitch in perimeterCorridor.Switches) AddSwitch(interactableSwitch);
+        foreach (ModuleConnection connection in moduleConnections)
+        foreach (InteractableSwitch interactableSwitch in connection.Switches) AddSwitch(interactableSwitch);
 
         if (BuildArenaLayout)
         {
