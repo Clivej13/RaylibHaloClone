@@ -7,6 +7,8 @@ namespace RaylibHaloClone;
 public sealed class ModuleConnection
 {
     private const float PositionTolerance = 0.5f;
+    private const float OperationalDoorHeightClearance = 0.08f;
+    private const float OperationalDoorThickness = 0.16f;
 
     private ModuleConnection(string id, Door door, IReadOnlyList<InteractableSwitch> switches)
     {
@@ -28,9 +30,9 @@ public sealed class ModuleConnection
             throw new InvalidOperationException($"Connection points '{first.Id}' and '{second.Id}' are not aligned face-to-face.");
         }
 
-        Vector3 size = Vector3.Max(first.Size, second.Size);
+        Vector3 openingSize = Vector3.Max(first.Size, second.Size);
         Vector3 position = (first.Position + second.Position) / 2f;
-        Door door = CreateDoor(id, position, size, initialState);
+        Door door = CreateOperationalDoor(id, position, openingSize, first.OutwardNormal, initialState);
         var switches = new[]
         {
             CreateSwitch(first, door),
@@ -45,6 +47,20 @@ public sealed class ModuleConnection
         ValidateAvailable(point);
         point.IsResolved = true;
         return new ModuleConnection(id, CreateDoor(id, point.Position, point.Size, DoorState.Locked), Array.Empty<InteractableSwitch>());
+    }
+
+    private static Door CreateOperationalDoor(string id, Vector3 openingPosition, Vector3 openingSize, Vector3 normal, DoorState initialState)
+    {
+        Vector3 doorSize = openingSize;
+        doorSize.Y -= OperationalDoorHeightClearance;
+        if (MathF.Abs(normal.X) > MathF.Abs(normal.Z))
+            doorSize.X = MathF.Min(doorSize.X, OperationalDoorThickness);
+        else
+            doorSize.Z = MathF.Min(doorSize.Z, OperationalDoorThickness);
+
+        // Keep the bottom flush with the opening while leaving clearance beneath the lintel.
+        Vector3 doorPosition = openingPosition - Vector3.UnitY * (OperationalDoorHeightClearance / 2f);
+        return CreateDoor(id, doorPosition, doorSize, initialState);
     }
 
     private static Door CreateDoor(string id, Vector3 position, Vector3 size, DoorState initialState) =>
