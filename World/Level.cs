@@ -120,10 +120,16 @@ public sealed partial class Level
 
     public Color BackgroundColor => LightsOn ? new Color(16, 18, 24, 255) : new Color(6, 8, 13, 255);
 
-    public void ActivateSwitch(InteractableSwitch interactableSwitch)
+    public void ActivateSwitch(InteractableSwitch interactableSwitch, Player player)
     {
         if (!interactableSwitch.CanUse)
         {
+            return;
+        }
+
+        if (interactableSwitch.ControlledDoor is Door controlledDoor)
+        {
+            controlledDoor.TryToggle(player.CollisionBox);
             return;
         }
 

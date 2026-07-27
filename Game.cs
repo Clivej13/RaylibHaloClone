@@ -169,7 +169,10 @@ public sealed class Game : IDisposable
 
         foreach (IInteractable interactable in level.Interactables)
         {
-            if (!interactable.IsActive || !interactable.CanInteract(player))
+            bool canTarget = interactable is InteractableSwitch interactableSwitch
+                ? interactableSwitch.IsFacing(player) && (interactableSwitch.ControlledDoor is not null || interactableSwitch.CanInteract(player))
+                : interactable.CanInteract(player);
+            if (!interactable.IsActive || !canTarget)
             {
                 continue;
             }

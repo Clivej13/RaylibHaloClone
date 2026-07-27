@@ -147,6 +147,9 @@ public sealed class PerimeterCorridorModule
 
     private void AddConnectionPoint(string id, Vector3 localPosition, Vector3 localSize, Vector3 localNormal, Vector3 localButtonOffset)
     {
+        float lintelHeight = Height - DoorHeight;
+        AddSolid(new Vector3(localPosition.X, DoorHeight + lintelHeight / 2f, localPosition.Z),
+            new Vector3(localSize.X, lintelHeight, localSize.Z));
         connectionPoints.Add(new ModuleConnectionPoint($"perimeter-{id}", TransformPoint(localPosition), TransformSize(localSize),
             TransformDirection(localNormal), TransformDirection(localButtonOffset)));
     }
