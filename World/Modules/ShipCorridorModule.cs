@@ -8,6 +8,9 @@ public sealed class ShipCorridorModule
 {
     public const float Width = 4f;
     private const float Height = 3.2f;
+    private const float FloorPanelLength = 1.2f;
+    private const float SupportSpacing = 1.6f;
+    private const float SurfaceClearance = 0.015f;
     private const float WallThickness = ShipRoomModule.WallThickness;
     private const float DoorWidth = ShipRoomModule.DoorWidth;
     private const float DoorHeight = ShipRoomModule.DoorHeight;
@@ -24,8 +27,10 @@ public sealed class ShipCorridorModule
         BuildSide(1f, "east", eastDoorRows, rowOffsets);
         BuildEnd(-1f, "north", northDoor);
         BuildEnd(1f, "south", southDoor);
-        AddSolid(new(0f, -0.05f, 0f), new(Width, 0.1f, length));
-        AddSolid(new(0f, Height + WallThickness / 2f, 0f), new(Width, WallThickness, length));
+        AddSolid(new(0f, -0.05f, 0f), new(Width, 0.1f, length), FloorColor);
+        AddSolid(new(0f, Height + WallThickness / 2f, 0f), new(Width, WallThickness, length), CeilingColor);
+        BuildFloorDetails();
+        BuildCeilingDetails();
     }
 
     public string Id { get; }
@@ -57,7 +62,8 @@ public sealed class ShipCorridorModule
     private void AddSideSegment(float x, float start, float end)
     {
         if (end - start <= 0.05f) return;
-        AddSolid(new(x, Height / 2f, (start + end) / 2f), new(WallThickness, Height, end - start));
+        AddSolid(new(x, Height / 2f, (start + end) / 2f), new(WallThickness, Height, end - start), WallColor);
+        BuildSideDetails(MathF.Sign(x), start, end);
     }
 
     private void BuildEnd(float sign, string side, bool doorway)
@@ -78,5 +84,88 @@ public sealed class ShipCorridorModule
             new(DoorWidth, DoorHeight, WallThickness), normal, new(DoorWidth / 2f + 0.45f, -DoorHeight / 2f + 1.15f, 0f)));
     }
 
-    private void AddSolid(Vector3 localPosition, Vector3 size) => objects.Add(new WallObject(Origin + localPosition, size));
+    private void BuildFloorDetails()
+    {
+        const float gap = 0.045f;
+        int panelCount = Math.Max(1, (int)MathF.Ceiling(Length / FloorPanelLength));
+        float panelLength = Length / panelCount;
+        for (int panel = 0; panel < panelCount; panel++)
+        {
+            float z = -Length / 2f + panelLength * (panel + 0.5f);
+            AddDetail(new(0f, 0.012f + SurfaceClearance, z), new(Width - 0.18f, 0.024f, MathF.Max(0.01f, panelLength - gap)),
+                FloorPanelColor, Color.Black);
+            AddDetail(new(0f, 0.028f + SurfaceClearance, z), new(0.055f, 0.012f, MathF.Max(0.01f, panelLength - 0.12f)),
+                FloorTrimColor, Color.DarkGray);
+        }
+    }
+
+    private void BuildSideDetails(float sign, float start, float end)
+    {
+        float length = end - start;
+        float innerX = sign * (Width / 2f - WallThickness - 0.025f - SurfaceClearance);
+
+        // A dark inset gives each uninterrupted wall section depth. Keeping all details
+        // within the section bounds guarantees that side door apertures remain clear.
+        AddDetail(new(innerX, 1.7f, (start + end) / 2f), new(0.05f, 1.55f, MathF.Max(0.04f, length - 0.12f)),
+            RecessColor, Color.Black);
+        AddDetail(new(sign * (Width / 2f - WallThickness - 0.065f - SurfaceClearance), 0.23f, (start + end) / 2f),
+            new(0.13f, 0.46f, length), SkirtingColor, Color.Black);
+        AddDetail(new(sign * (Width / 2f - WallThickness - 0.13f), 0.63f, (start + end) / 2f),
+            new(0.12f, 0.12f, MathF.Max(0.04f, length - 0.08f)), ConduitColor, Color.DarkGray);
+
+        int ribCount = Math.Max(2, (int)MathF.Floor(length / SupportSpacing) + 1);
+        for (int rib = 0; rib < ribCount; rib++)
+        {
+            float t = ribCount == 1 ? 0.5f : (float)rib / (ribCount - 1);
+            float edgeInset = MathF.Min(0.07f, length / 2f);
+            float z = start + edgeInset + t * MathF.Max(0f, length - edgeInset * 2f);
+            AddDetail(new(sign * (Width / 2f - WallThickness - 0.1f - SurfaceClearance / 3f), Height / 2f, z),
+                new(0.18f, Height - 0.12f, 0.12f), TrimColor, Color.Black);
+        }
+    }
+
+    private void BuildCeilingDetails()
+    {
+        int bayCount = Math.Max(1, (int)MathF.Ceiling(Length / SupportSpacing));
+        float bayLength = Length / bayCount;
+        float beamInset = MathF.Min(0.07f, Length / 2f);
+        for (int bay = 0; bay <= bayCount; bay++)
+        {
+            float z = -Length / 2f + beamInset + bay * (Length - beamInset * 2f) / bayCount;
+            AddDetail(new(0f, Height - 0.08f - SurfaceClearance, z), new(Width - WallThickness * 2f, 0.16f, 0.14f),
+                TrimColor, Color.Black);
+        }
+
+        for (int bay = 0; bay < bayCount; bay++)
+        {
+            float z = -Length / 2f + (bay + 0.5f) * bayLength;
+            AddDetail(new(0f, Height - 0.025f, z), new(1.35f, 0.055f, MathF.Min(0.7f, bayLength * 0.52f)),
+                LightHousingColor, Color.Black);
+            AddDetail(new(0f, Height - 0.052f, z), new(0.92f, 0.018f, MathF.Min(0.42f, bayLength * 0.34f)),
+                LightPanelColor, Color.DarkGray);
+        }
+    }
+
+    private static readonly Color FloorColor = new(37, 45, 54, 255);
+    private static readonly Color FloorPanelColor = new(55, 66, 76, 255);
+    private static readonly Color FloorTrimColor = new(88, 99, 105, 255);
+    private static readonly Color WallColor = new(70, 79, 88, 255);
+    private static readonly Color CeilingColor = new(48, 56, 65, 255);
+    private static readonly Color RecessColor = new(35, 45, 54, 255);
+    private static readonly Color SkirtingColor = new(46, 57, 64, 255);
+    private static readonly Color ConduitColor = new(103, 83, 57, 255);
+    private static readonly Color TrimColor = new(92, 102, 108, 255);
+    private static readonly Color LightHousingColor = new(25, 32, 39, 255);
+    private static readonly Color LightPanelColor = new(154, 204, 214, 255);
+
+    private void AddSolid(Vector3 localPosition, Vector3 size, Color? color = null) => objects.Add(new SolidBoxLevelObject(
+        "Corridor structure", Origin + localPosition, size,
+        lightsOn => lightsOn ? color ?? WallColor : Dim(color ?? WallColor), _ => Color.DarkGray));
+
+    private void AddDetail(Vector3 localPosition, Vector3 size, Color color, Color wireColor) => objects.Add(new BoxLevelObject(
+        "Corridor detail", Origin + localPosition, size,
+        lightsOn => lightsOn ? color : Dim(color), _ => wireColor));
+
+    private static Color Dim(Color color) => new((byte)(color.R * 0.42f), (byte)(color.G * 0.42f),
+        (byte)(color.B * 0.42f), color.A);
 }
