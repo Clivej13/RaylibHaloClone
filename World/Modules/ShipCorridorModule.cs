@@ -10,6 +10,7 @@ public sealed class ShipCorridorModule
     private const float Height = 3.2f;
     private const float FloorPanelLength = 1.2f;
     private const float SupportSpacing = 1.6f;
+    private const float SurfaceClearance = 0.015f;
     private const float WallThickness = ShipRoomModule.WallThickness;
     private const float DoorWidth = ShipRoomModule.DoorWidth;
     private const float DoorHeight = ShipRoomModule.DoorHeight;
@@ -91,9 +92,9 @@ public sealed class ShipCorridorModule
         for (int panel = 0; panel < panelCount; panel++)
         {
             float z = -Length / 2f + panelLength * (panel + 0.5f);
-            AddDetail(new(0f, 0.012f, z), new(Width - 0.18f, 0.024f, MathF.Max(0.01f, panelLength - gap)),
+            AddDetail(new(0f, 0.012f + SurfaceClearance, z), new(Width - 0.18f, 0.024f, MathF.Max(0.01f, panelLength - gap)),
                 FloorPanelColor, Color.Black);
-            AddDetail(new(0f, 0.028f, z), new(0.055f, 0.012f, MathF.Max(0.01f, panelLength - 0.12f)),
+            AddDetail(new(0f, 0.028f + SurfaceClearance, z), new(0.055f, 0.012f, MathF.Max(0.01f, panelLength - 0.12f)),
                 FloorTrimColor, Color.DarkGray);
         }
     }
@@ -101,13 +102,13 @@ public sealed class ShipCorridorModule
     private void BuildSideDetails(float sign, float start, float end)
     {
         float length = end - start;
-        float innerX = sign * (Width / 2f - WallThickness - 0.025f);
+        float innerX = sign * (Width / 2f - WallThickness - 0.025f - SurfaceClearance);
 
         // A dark inset gives each uninterrupted wall section depth. Keeping all details
         // within the section bounds guarantees that side door apertures remain clear.
         AddDetail(new(innerX, 1.7f, (start + end) / 2f), new(0.05f, 1.55f, MathF.Max(0.04f, length - 0.12f)),
             RecessColor, Color.Black);
-        AddDetail(new(sign * (Width / 2f - WallThickness - 0.065f), 0.23f, (start + end) / 2f),
+        AddDetail(new(sign * (Width / 2f - WallThickness - 0.065f - SurfaceClearance), 0.23f, (start + end) / 2f),
             new(0.13f, 0.46f, length), SkirtingColor, Color.Black);
         AddDetail(new(sign * (Width / 2f - WallThickness - 0.13f), 0.63f, (start + end) / 2f),
             new(0.12f, 0.12f, MathF.Max(0.04f, length - 0.08f)), ConduitColor, Color.DarkGray);
@@ -118,7 +119,7 @@ public sealed class ShipCorridorModule
             float t = ribCount == 1 ? 0.5f : (float)rib / (ribCount - 1);
             float edgeInset = MathF.Min(0.07f, length / 2f);
             float z = start + edgeInset + t * MathF.Max(0f, length - edgeInset * 2f);
-            AddDetail(new(sign * (Width / 2f - WallThickness - 0.1f), Height / 2f, z),
+            AddDetail(new(sign * (Width / 2f - WallThickness - 0.1f - SurfaceClearance / 3f), Height / 2f, z),
                 new(0.18f, Height - 0.12f, 0.12f), TrimColor, Color.Black);
         }
     }
@@ -131,7 +132,8 @@ public sealed class ShipCorridorModule
         for (int bay = 0; bay <= bayCount; bay++)
         {
             float z = -Length / 2f + beamInset + bay * (Length - beamInset * 2f) / bayCount;
-            AddDetail(new(0f, Height - 0.08f, z), new(Width - WallThickness * 2f, 0.16f, 0.14f), TrimColor, Color.Black);
+            AddDetail(new(0f, Height - 0.08f - SurfaceClearance, z), new(Width - WallThickness * 2f, 0.16f, 0.14f),
+                TrimColor, Color.Black);
         }
 
         for (int bay = 0; bay < bayCount; bay++)

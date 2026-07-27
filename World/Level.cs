@@ -225,10 +225,6 @@ public sealed partial class Level
         AddSwitch(new InteractableSwitch(SwitchType.Lights, new Vector3(-17.55f, 0.55f, -25f), new Vector3(0.45f, 1.1f, 0.8f), Vector3.UnitX));
         AddSwitch(new InteractableSwitch(SwitchType.ExitActivation, new Vector3(-17.55f, 0.55f, 32.5f), new Vector3(0.45f, 1.1f, 0.8f), Vector3.UnitX));
 
-        AddLevelObject(new LightFixtureObject(new Vector3(-16f, 2.85f, -20f)));
-        AddLevelObject(new LightFixtureObject(new Vector3(-16f, 2.85f, 0f)));
-        AddLevelObject(new LightFixtureObject(new Vector3(-16f, 2.85f, 20f)));
-
         if (BuildArenaLayout)
         {
             AddSwitch(new InteractableSwitch(SwitchType.LinkedDoor, new Vector3(-11f, 0.55f, -2f), new Vector3(0.8f, 1.1f, 0.45f), targetDoorName: SecurityDoorName));
