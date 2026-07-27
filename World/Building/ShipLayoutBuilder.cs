@@ -34,24 +34,14 @@ public sealed class ShipLayoutBuilder
     private readonly List<ModuleConnection> connections = new();
     private readonly List<ShipRoomModule> rooms = new();
 
-    /// <summary>
-    /// Builds outward from an existing north-side entrance. The entrance joins the north end of the
-    /// left spine, so the damaged corridor and cargo bay remain the only route into the ship.
-    /// </summary>
-    public ShipLayoutBuilder(ModuleConnectionPoint entrance)
+    public ShipLayoutBuilder()
     {
-        Entrance = entrance;
-        // Keep the two wall slabs adjacent rather than coincident. Their connection points remain within
-        // ModuleConnection's tolerance and the door is centred on the shared module boundary.
-        Vector3 corridorJoin = entrance.Position + entrance.OutwardNormal * ShipRoomModule.WallThickness;
-        Vector3 leftSpineOrigin = corridorJoin - new Vector3(0f, ShipRoomModule.DoorHeight / 2f,
-            -CorridorLength / 2f + ShipRoomModule.WallThickness / 2f);
-        Origin = leftSpineOrigin + Vector3.UnitX * CorridorSpacing;
+        Origin = Vector3.Zero;
         Build();
     }
 
     public Vector3 Origin { get; }
-    public ModuleConnectionPoint Entrance { get; }
+    public ModuleConnectionPoint BoardingEntrance { get; private set; } = null!;
     public IReadOnlyList<ILevelObject> Objects => objects;
     public IReadOnlyList<ModuleConnection> Connections => connections;
     public IReadOnlyList<ShipRoomModule> Rooms => rooms;
@@ -64,8 +54,9 @@ public sealed class ShipLayoutBuilder
         HashSet<int> centreEast = RowsWhere((row, _) => IsYes(row.CentralConnection[1]));
         HashSet<int> rightWest = RowsWhere((row, _) => IsYes(row.RightConnection));
 
+        // Row zero has no left-side room door, making its west wall a clear exterior boarding location.
         var left = new ShipCorridorModule("left-corridor", Origin + new Vector3(-CorridorSpacing, 0f, 0f), CorridorLength,
-            rowOffsets, new HashSet<int>(), leftEast);
+            rowOffsets, new HashSet<int> { 0 }, leftEast);
         var centre = new ShipCorridorModule("central-corridor", Origin, CorridorLength,
             rowOffsets, centreWest, centreEast);
         var right = new ShipCorridorModule("right-corridor", Origin + new Vector3(CorridorSpacing, 0f, 0f), CorridorLength,
@@ -73,7 +64,10 @@ public sealed class ShipLayoutBuilder
         objects.AddRange(left.Objects);
         objects.AddRange(centre.Objects);
         objects.AddRange(right.Objects);
-        Connect("cargo-to-left-corridor", Entrance, left.Connection("north"));
+        BoardingEntrance = left.Connection("west", 0);
+        // This opening is an intentionally open breach into the damaged passage. It must not receive a
+        // standard ModuleConnection door because the boarding pod already owns its bespoke door.
+        BoardingEntrance.IsResolved = true;
 
         for (int rowIndex = 0; rowIndex < LayoutRows.Count; rowIndex++)
         {
