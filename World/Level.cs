@@ -178,11 +178,10 @@ public sealed partial class Level
     {
         if (BuildArenaLayout)
         {
-            Raylib.DrawPlane(Vector3.Zero, new Vector2(ArenaHalfSize * 2f, ArenaHalfSize * 2f), LightsOn ? LitFloorColor : DarkFloorColor);
-        }
-        else
-        {
-            Raylib.DrawPlane(new Vector3(-18f, 0f, -13.25f), new Vector2(58f, 16f), LightsOn ? LitFloorColor : DarkFloorColor);
+            Raylib.DrawPlane(
+                Vector3.Zero,
+                new Vector2(ArenaHalfSize * 2f, ArenaHalfSize * 2f),
+                LightsOn ? LitFloorColor : DarkFloorColor);
         }
 
         foreach (ILevelObject levelObject in levelObjects)
@@ -222,7 +221,7 @@ public sealed partial class Level
 
         AddSwitch(new InteractableSwitch(SwitchType.LinkedDoor, boardingPod.SwitchPosition, boardingPod.SwitchSize, boardingPod.SwitchFaceDirection, BoardingPodDoorName));
         foreach (ModuleConnection connection in moduleConnections)
-        foreach (InteractableSwitch interactableSwitch in connection.Switches) AddSwitch(interactableSwitch);
+            foreach (InteractableSwitch interactableSwitch in connection.Switches) AddSwitch(interactableSwitch);
 
         if (BuildArenaLayout)
         {
