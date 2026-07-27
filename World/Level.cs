@@ -86,14 +86,11 @@ public sealed partial class Level
         if (LogShipLayoutIntegration)
             Console.WriteLine($"[Ship Layout] Origin: {shipLayout.Origin}; boarding entrance: {shipLayout.BoardingEntrance.Position}");
         spawnPoint = new SpawnPointObject(boardingPod.SpawnPosition, boardingPod.SpawnLookDirection);
-        exitZone = new ExitZoneObject(new Vector3(0f, 0.95f, 16f), new Vector3(3f, 2.1f, 3f));
+        exitZone = new ExitZoneObject(new Vector3(-16f, 0.95f, 35f), new Vector3(3f, 2.1f, 3f));
         PlayerSpawnPosition = spawnPoint.Position;
         PlayerSpawnLookDirection = spawnPoint.LookDirection;
         AddLevelObject(spawnPoint);
-        if (BuildArenaLayout)
-        {
-            AddLevelObject(exitZone);
-        }
+        AddLevelObject(exitZone);
 
         if (BuildArenaLayout)
         {
@@ -223,17 +220,20 @@ public sealed partial class Level
         foreach (ModuleConnection connection in moduleConnections)
             foreach (InteractableSwitch interactableSwitch in connection.Switches) AddSwitch(interactableSwitch);
 
+        // Preserve the original global light and extraction interactions in the active ship layout.
+        // Both controls are mounted on the outer wall of the left spine and face into its clear walkway.
+        AddSwitch(new InteractableSwitch(SwitchType.Lights, new Vector3(-17.55f, 0.55f, -25f), new Vector3(0.45f, 1.1f, 0.8f), Vector3.UnitX));
+        AddSwitch(new InteractableSwitch(SwitchType.ExitActivation, new Vector3(-17.55f, 0.55f, 32.5f), new Vector3(0.45f, 1.1f, 0.8f), Vector3.UnitX));
+
+        AddLevelObject(new LightFixtureObject(new Vector3(-16f, 2.85f, -20f)));
+        AddLevelObject(new LightFixtureObject(new Vector3(-16f, 2.85f, 0f)));
+        AddLevelObject(new LightFixtureObject(new Vector3(-16f, 2.85f, 20f)));
+
         if (BuildArenaLayout)
         {
-            AddSwitch(new InteractableSwitch(SwitchType.Lights, new Vector3(-15f, 0.55f, 8f), new Vector3(0.8f, 1.1f, 0.45f)));
             AddSwitch(new InteractableSwitch(SwitchType.LinkedDoor, new Vector3(-11f, 0.55f, -2f), new Vector3(0.8f, 1.1f, 0.45f), targetDoorName: SecurityDoorName));
             AddSwitch(new InteractableSwitch(SwitchType.LinkedDoor, new Vector3(11f, 0.55f, -2f), new Vector3(0.8f, 1.1f, 0.45f), targetDoorName: PoweredDoorName));
-            AddSwitch(new InteractableSwitch(SwitchType.ExitActivation, new Vector3(3.5f, 0.55f, 15f), new Vector3(0.8f, 1.1f, 0.45f)));
             AddInitialPickups();
-
-            AddLevelObject(new LightFixtureObject(new Vector3(-10f, 4.6f, -10f)));
-            AddLevelObject(new LightFixtureObject(new Vector3(0f, 4.6f, 0f)));
-            AddLevelObject(new LightFixtureObject(new Vector3(10f, 4.6f, 10f)));
         }
     }
 

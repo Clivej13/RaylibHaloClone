@@ -219,11 +219,11 @@ public sealed class Game : IDisposable
 
     private static List<Enemy> CreateTestEnemies() =>
     [
-        new Enemy(new Vector3(-6f, 0f, -8f)),
-        new Enemy(new Vector3(0f, 0f, -12f)),
-        new Enemy(new Vector3(6f, 0f, -8f)),
-        new Enemy(new Vector3(-10f, 0f, 2f)),
-        new Enemy(new Vector3(10f, 0f, 2f))
+        new Enemy(new Vector3(-16f, 0f, -22f)),
+        new Enemy(new Vector3(-16f, 0f, -10f)),
+        new Enemy(new Vector3(-16f, 0f, 2f)),
+        new Enemy(new Vector3(-16f, 0f, 14f)),
+        new Enemy(new Vector3(-16f, 0f, 26f))
     ];
 
     public void Dispose()
