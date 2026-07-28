@@ -1,4 +1,5 @@
 using System.Numerics;
+using Raylib_cs;
 
 namespace RaylibHaloClone;
 
@@ -30,12 +31,12 @@ public sealed class BoardingEntranceModule
         CrashSiteOrigin = PassageCenter;
         CrashSiteFacing = FacingForNegativeZ(OutwardDirection);
 
-        AddSolid(PassageCenter with { Y = -0.05f }, PassageSize(Length, 0.1f, Width, OutwardDirection));
-        AddSolid(PassageCenter with { Y = Height + WallThickness / 2f }, PassageSize(Length, WallThickness, Width, OutwardDirection));
+        AddSolid(PassageCenter with { Y = -0.05f }, PassageSize(Length, 0.1f, Width, OutwardDirection), TubeFloorColor);
+        AddSolid(PassageCenter with { Y = Height + WallThickness / 2f }, PassageSize(Length, WallThickness, Width, OutwardDirection), TubeCeilingColor);
         AddSolid(PassageCenter + sideDirection * (Width / 2f - WallThickness / 2f) + Vector3.UnitY * (Height / 2f),
-            PassageSize(Length, Height, WallThickness, OutwardDirection));
+            PassageSize(Length, Height, WallThickness, OutwardDirection), TubeWallColor);
         AddSolid(PassageCenter - sideDirection * (Width / 2f - WallThickness / 2f) + Vector3.UnitY * (Height / 2f),
-            PassageSize(Length, Height, WallThickness, OutwardDirection));
+            PassageSize(Length, Height, WallThickness, OutwardDirection), TubeWallColor);
     }
 
     public ModuleConnectionPoint ShipEntrance { get; }
@@ -68,5 +69,17 @@ public sealed class BoardingEntranceModule
         return ModuleFacing.North;
     }
 
-    private void AddSolid(Vector3 position, Vector3 size) => objects.Add(new WallObject(position, size));
+    // The connector uses the pod's charcoal/olive family rather than the cleaner ship
+    // corridor colors. Only the renderer changes; these remain the same four solid boxes.
+    private static readonly Color TubeFloorColor = new(38, 42, 36, 255);
+    private static readonly Color TubeWallColor = new(53, 58, 49, 255);
+    private static readonly Color TubeCeilingColor = new(31, 35, 31, 255);
+    private static readonly Color TubeWireColor = new(20, 23, 21, 255);
+
+    private void AddSolid(Vector3 position, Vector3 size, Color color) => objects.Add(new SolidBoxLevelObject(
+        "Boarding Connector Structure", position, size,
+        lightsOn => lightsOn ? color : Dim(color), _ => TubeWireColor));
+
+    private static Color Dim(Color color) => new((byte)(color.R * 0.38f), (byte)(color.G * 0.38f),
+        (byte)(color.B * 0.38f), color.A);
 }
