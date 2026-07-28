@@ -40,6 +40,24 @@ public sealed class ShipCorridorModule
     public IReadOnlyDictionary<string, ModuleConnectionPoint> ConnectionPoints => connectionPoints;
     public ModuleConnectionPoint Connection(string side, int? row = null) => connectionPoints[row is null ? side : $"{side}-{row}"];
 
+    /// <summary>Adds impact damage only to the corridor that owns the supplied exterior opening.</summary>
+    public void AddBoardingBreach(ModuleConnectionPoint boardingConnection)
+    {
+        if (!connectionPoints.Values.Contains(boardingConnection))
+            throw new ArgumentException("The boarding breach must use a connection owned by this corridor.", nameof(boardingConnection));
+
+        Vector3 outward = boardingConnection.OutwardNormal;
+        if (MathF.Abs(outward.Y) > 0.01f)
+            throw new ArgumentException("The boarding breach must be on a corridor side wall.", nameof(boardingConnection));
+
+        Vector3 inward = -outward;
+        Vector3 lateral = Vector3.Cross(Vector3.UnitY, outward);
+        Vector3 anchor = boardingConnection.Position - Origin;
+        BuildBreachOpening(anchor, inward, lateral);
+        BuildBreachServices(anchor, inward, lateral);
+        BuildInwardDebris(anchor, inward, lateral);
+    }
+
     private void BuildSide(float sign, string side, IReadOnlySet<int> doorRows, IReadOnlyList<float> offsets)
     {
         float x = sign * (Width / 2f - WallThickness / 2f);
@@ -146,6 +164,98 @@ public sealed class ShipCorridorModule
         }
     }
 
+    private void BuildBreachOpening(Vector3 anchor, Vector3 inward, Vector3 lateral)
+    {
+        // Surviving skin is peeled into the ship, with progressively deeper layers of dark
+        // structure behind it. Nothing is placed outside the hull or behind the pod door.
+        foreach (float side in new[] { -1f, 1f })
+        {
+            AddBreachDetail("Torn Hull Plating", anchor, inward, lateral, 0.08f, 1.35f, side * 1.28f,
+                0.28f, 1.75f, 0.42f, HullPlateColor);
+            AddBreachDetail("Peeled Hull Flap", anchor, inward, lateral, 0.34f, 1.72f, side * 1.42f,
+                0.48f, 0.72f, 0.18f, BareSteelColor);
+            AddBreachDetail("Blackened Hull Edge", anchor, inward, lateral, 0.19f, 0.72f, side * 1.18f,
+                0.22f, 0.52f, 0.16f, ScorchedMetalColor);
+            AddBreachDetail("Exposed Hull Rib", anchor, inward, lateral, 0.29f, 1.42f, side * 1.12f,
+                0.2f, 2.18f, 0.18f, HullRibColor);
+            AddBreachDetail("Broken Hull Brace", anchor, inward, lateral, 0.55f, 2.53f, side * 0.78f,
+                0.58f, 0.16f, 0.16f, HullBraceColor);
+        }
+
+        AddBreachDetail("Torn Hull Lintel", anchor, inward, lateral, 0.12f, 2.78f, -0.58f,
+            0.38f, 0.3f, 1.02f, HullPlateColor);
+        AddBreachDetail("Torn Hull Lintel", anchor, inward, lateral, 0.28f, 2.69f, 0.63f,
+            0.44f, 0.22f, 0.76f, BareSteelColor);
+        AddBreachDetail("Blackened Breach Crown", anchor, inward, lateral, 0.22f, 2.93f, 0f,
+            0.26f, 0.12f, 1.55f, ScorchedMetalColor);
+    }
+
+    private void BuildBreachServices(Vector3 anchor, Vector3 inward, Vector3 lateral)
+    {
+        // Pipes and cable bundles emerge from the torn wall and terminate at visibly broken ends.
+        foreach (float side in new[] { -1f, 1f })
+        {
+            AddBreachDetail("Exposed Breach Pipe", anchor, inward, lateral, 0.76f, 2.05f, side * 1.46f,
+                1.35f, 0.1f, 0.1f, PipeColor);
+            AddBreachDetail("Hanging Breach Cable", anchor, inward, lateral, 0.96f, 1.74f, side * 1.35f,
+                0.08f, 0.68f, 0.08f, side < 0f ? CableColor : CableDarkColor);
+            AddBreachDetail("Severed Service End", anchor, inward, lateral, 1.43f, 2.05f, side * 1.46f,
+                0.14f, 0.17f, 0.17f, ScorchedMetalColor);
+        }
+    }
+
+    private void BuildInwardDebris(Vector3 anchor, Vector3 inward, Vector3 lateral)
+    {
+        // The largest displaced hull sections were driven across the corridor. They sit to
+        // alternating sides of the longitudinal route and provide low, traversable cover.
+        AddBreachCover(anchor, inward, lateral, 1.18f, 0.38f, -1.42f, 0.92f, 0.76f, 1.05f);
+        AddBreachCover(anchor, inward, lateral, 2.25f, 0.34f, 1.32f, 1.08f, 0.68f, 0.92f);
+        AddBreachCover(anchor, inward, lateral, 3.18f, 0.29f, -1.18f, 0.72f, 0.58f, 0.82f);
+
+        // Smaller non-colliding fragments carry the impact direction deeper into the ship.
+        (float Depth, float Y, float Side, float D, float H, float W, Color Color)[] fragments =
+        {
+            (0.58f, 0.09f, -0.42f, 0.55f, 0.18f, 0.38f, HullPlateColor),
+            (0.92f, 0.07f, 0.55f, 0.36f, 0.14f, 0.48f, BareSteelColor),
+            (1.52f, 0.1f, 0.28f, 0.48f, 0.2f, 0.34f, ScorchedMetalColor),
+            (1.84f, 0.06f, -0.62f, 0.7f, 0.12f, 0.18f, HullBraceColor),
+            (2.56f, 0.08f, -0.18f, 0.42f, 0.16f, 0.3f, HullPlateColor),
+            (2.92f, 0.07f, 0.58f, 0.34f, 0.14f, 0.44f, HullRibColor),
+            (3.45f, 0.05f, 0.2f, 0.28f, 0.1f, 0.35f, ScorchedMetalColor)
+        };
+        foreach (var fragment in fragments)
+            AddBreachDetail("Inward Hull Debris", anchor, inward, lateral, fragment.Depth, fragment.Y, fragment.Side,
+                fragment.D, fragment.H, fragment.W, fragment.Color);
+
+        AddBreachDetail("Impact Scorch", anchor, inward, lateral, 1.35f, 0.026f, 0f,
+            2.55f, 0.025f, 2.35f, ScorchedMetalColor);
+    }
+
+    private void AddBreachCover(Vector3 anchor, Vector3 inward, Vector3 lateral, float depth, float y, float side,
+        float depthSize, float height, float lateralSize)
+    {
+        Vector3 position = BreachPosition(anchor, inward, lateral, depth, y, side);
+        Vector3 size = BreachSize(inward, lateral, depthSize, height, lateralSize);
+        objects.Add(new SolidBoxLevelObject("Makeshift Hull Cover", Origin + position, size,
+            lightsOn => lightsOn ? HullPlateColor : Dim(HullPlateColor), _ => Color.Black));
+    }
+
+    private void AddBreachDetail(string name, Vector3 anchor, Vector3 inward, Vector3 lateral, float depth, float y,
+        float side, float depthSize, float height, float lateralSize, Color color)
+    {
+        Vector3 position = BreachPosition(anchor, inward, lateral, depth, y, side);
+        Vector3 size = BreachSize(inward, lateral, depthSize, height, lateralSize);
+        objects.Add(new BoxLevelObject(name, Origin + position, size,
+            lightsOn => lightsOn ? color : Dim(color), _ => Color.Black));
+    }
+
+    private static Vector3 BreachPosition(Vector3 anchor, Vector3 inward, Vector3 lateral, float depth, float y, float side) =>
+        new Vector3(anchor.X, y, anchor.Z) + inward * depth + lateral * side;
+
+    private static Vector3 BreachSize(Vector3 inward, Vector3 lateral, float depth, float height, float width) =>
+        new(MathF.Abs(inward.X) * depth + MathF.Abs(lateral.X) * width, height,
+            MathF.Abs(inward.Z) * depth + MathF.Abs(lateral.Z) * width);
+
     private static readonly Color FloorColor = new(37, 45, 54, 255);
     private static readonly Color FloorPanelColor = new(55, 66, 76, 255);
     private static readonly Color FloorTrimColor = new(88, 99, 105, 255);
@@ -157,6 +267,14 @@ public sealed class ShipCorridorModule
     private static readonly Color TrimColor = new(92, 102, 108, 255);
     private static readonly Color LightHousingColor = new(25, 32, 39, 255);
     private static readonly Color LightPanelColor = new(154, 204, 214, 255);
+    private static readonly Color HullPlateColor = new(68, 72, 69, 255);
+    private static readonly Color BareSteelColor = new(91, 91, 85, 255);
+    private static readonly Color HullRibColor = new(47, 52, 53, 255);
+    private static readonly Color HullBraceColor = new(57, 61, 60, 255);
+    private static readonly Color ScorchedMetalColor = new(22, 21, 20, 255);
+    private static readonly Color PipeColor = new(82, 73, 54, 255);
+    private static readonly Color CableColor = new(76, 46, 34, 255);
+    private static readonly Color CableDarkColor = new(35, 39, 37, 255);
 
     private void AddSolid(Vector3 localPosition, Vector3 size, Color? color = null) => objects.Add(new SolidBoxLevelObject(
         "Corridor structure", Origin + localPosition, size,
