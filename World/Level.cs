@@ -72,7 +72,6 @@ public sealed partial class Level
     private readonly BoardingEntranceModule boardingEntrance;
     private readonly ShipLayoutBuilder shipLayout;
     private readonly List<ModuleConnection> moduleConnections = new();
-    private readonly BoardingPodCrashSiteModule boardingPodCrashSite;
     private readonly SpawnPointObject spawnPoint;
     private readonly ExitZoneObject exitZone;
 
@@ -82,7 +81,6 @@ public sealed partial class Level
         moduleConnections.AddRange(shipLayout.Connections);
         boardingEntrance = new BoardingEntranceModule(shipLayout.BoardingEntrance);
         boardingPod = new BoardingPodModule(boardingEntrance.PodOrigin, boardingEntrance.PodFacing);
-        boardingPodCrashSite = new BoardingPodCrashSiteModule(boardingEntrance.CrashSiteOrigin, boardingEntrance.CrashSiteFacing);
         if (LogShipLayoutIntegration)
             Console.WriteLine($"[Ship Layout] Origin: {shipLayout.Origin}; boarding entrance: {shipLayout.BoardingEntrance.Position}");
         spawnPoint = new SpawnPointObject(boardingPod.SpawnPosition, boardingPod.SpawnLookDirection);
@@ -104,7 +102,6 @@ public sealed partial class Level
         AddLevelObjects(boardingPod.Objects);
         AddLevelObjects(boardingEntrance.Objects);
         AddLevelObjects(shipLayout.Objects);
-        AddLevelObjects(boardingPodCrashSite.Objects);
         BuildInteractiveObjects();
     }
 

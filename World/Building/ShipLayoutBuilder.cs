@@ -61,13 +61,14 @@ public sealed class ShipLayoutBuilder
             rowOffsets, centreWest, centreEast);
         var right = new ShipCorridorModule("right-corridor", Origin + new Vector3(CorridorSpacing, 0f, 0f), CorridorLength,
             rowOffsets, rightWest, new HashSet<int>());
-        objects.AddRange(left.Objects);
-        objects.AddRange(centre.Objects);
-        objects.AddRange(right.Objects);
         BoardingEntrance = left.Connection("west", 0);
         // This opening is an intentionally open breach into the damaged passage. It must not receive a
         // standard ModuleConnection door because the boarding pod already owns its bespoke door.
         BoardingEntrance.IsResolved = true;
+        left.AddBoardingBreach(BoardingEntrance);
+        objects.AddRange(left.Objects);
+        objects.AddRange(centre.Objects);
+        objects.AddRange(right.Objects);
 
         for (int rowIndex = 0; rowIndex < LayoutRows.Count; rowIndex++)
         {
