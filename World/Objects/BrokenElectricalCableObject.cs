@@ -8,7 +8,7 @@ public sealed class BrokenElectricalCableObject : IUpdatableLevelObject, IResett
 {
     private const float MinInterval = 2f;
     private const float MaxInterval = 6f;
-    private const float FlashDuration = 0.11f;
+    private const float FlashDuration = 0.2f;
     private const float SparkLifetime = 0.42f;
     private const float Gravity = 2.4f;
 
@@ -25,7 +25,7 @@ public sealed class BrokenElectricalCableObject : IUpdatableLevelObject, IResett
             : Vector3.UnitY;
         Interval = RandomRange(MinInterval, MaxInterval);
         SparkCount = Random.Shared.Next(3, 7);
-        timeUntilFlash = RandomRange(MinInterval, MaxInterval);
+        timeUntilFlash = RandomRange(0.5f, 1.5f);
     }
 
     public Vector3 Position { get; }
@@ -68,17 +68,19 @@ public sealed class BrokenElectricalCableObject : IUpdatableLevelObject, IResett
         {
             float intensity = flashRemaining / FlashDuration;
             int alpha = (int)(255f * intensity);
-            Raylib.DrawSphere(Position, 0.08f + intensity * 0.13f, new Color(205, 238, 255, alpha));
-            Raylib.DrawLine3D(Position - emissionDirection * 0.13f, Position + emissionDirection * 0.24f,
+            Raylib.DrawSphere(Position, 0.12f + intensity * 0.18f, new Color(220, 245, 255, alpha));
+            Raylib.DrawLine3D(Position - emissionDirection * 0.18f, Position + emissionDirection * 0.32f,
                 new Color(235, 250, 255, alpha));
         }
 
         foreach (Spark spark in sparks)
         {
             float remaining = 1f - spark.Age / spark.Lifetime;
-            Color color = new(125, 205, 255, (int)(255f * remaining));
-            Vector3 tail = spark.Position - spark.Velocity * 0.035f;
+            Color color = new(175, 225, 255, (int)(255f * remaining));
+            Vector3 tail = spark.Position - spark.Velocity * 0.08f;
             Raylib.DrawLine3D(tail, spark.Position, color);
+            Raylib.DrawLine3D(Vector3.Lerp(tail, spark.Position, 0.35f), spark.Position,
+                new Color(245, 252, 255, (int)(255f * remaining)));
         }
     }
 
@@ -88,7 +90,7 @@ public sealed class BrokenElectricalCableObject : IUpdatableLevelObject, IResett
         flashRemaining = 0f;
         Interval = RandomRange(MinInterval, MaxInterval);
         SparkCount = Random.Shared.Next(3, 7);
-        timeUntilFlash = RandomRange(MinInterval, MaxInterval);
+        timeUntilFlash = RandomRange(0.5f, 1.5f);
     }
 
     private void EmitFlash()

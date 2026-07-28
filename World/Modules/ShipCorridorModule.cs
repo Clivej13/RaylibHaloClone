@@ -56,6 +56,7 @@ public sealed class ShipCorridorModule
         BuildBreachOpening(anchor, inward, lateral);
         BuildBreachServices(anchor, inward, lateral);
         BuildInwardDebris(anchor, inward, lateral);
+        AddBreachElectricalArcing(anchor, inward, lateral);
     }
 
     private void BuildSide(float sign, string side, IReadOnlySet<int> doorRows, IReadOnlyList<float> offsets)
@@ -203,6 +204,21 @@ public sealed class ShipCorridorModule
                 0.14f, 0.17f, 0.17f, ScorchedMetalColor);
         }
     }
+
+    private void AddBreachElectricalArcing(Vector3 anchor, Vector3 inward, Vector3 lateral)
+    {
+        // These emitters share the breach anchor and terminate the visible services built above.
+        // Their side offsets keep every spark source out of the corridor's central walking route.
+        AddBreachArc(anchor, inward, lateral, 1.5f, 2.05f, -1.46f, inward + lateral * 0.35f);
+        AddBreachArc(anchor, inward, lateral, 1.5f, 2.05f, 1.46f, inward - lateral * 0.35f);
+        AddBreachArc(anchor, inward, lateral, 0.96f, 1.38f, -1.35f, -Vector3.UnitY + inward * 0.4f);
+        AddBreachArc(anchor, inward, lateral, 0.96f, 1.38f, 1.35f, -Vector3.UnitY + inward * 0.4f);
+        AddBreachArc(anchor, inward, lateral, 0.55f, 2.53f, -0.78f, -Vector3.UnitY + lateral * 0.3f);
+    }
+
+    private void AddBreachArc(Vector3 anchor, Vector3 inward, Vector3 lateral, float depth, float y, float side,
+        Vector3 emissionDirection) => objects.Add(new BrokenElectricalCableObject(
+            Origin + BreachPosition(anchor, inward, lateral, depth, y, side), emissionDirection));
 
     private void BuildInwardDebris(Vector3 anchor, Vector3 inward, Vector3 lateral)
     {

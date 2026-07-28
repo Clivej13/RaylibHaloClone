@@ -44,21 +44,7 @@ public sealed class BoardingPodCrashSiteModule
         AddBrokenBreachFrame();
         AddDebrisField();
         AddImpactFloorDetails();
-        AddElectricalArcing();
     }
-
-    private void AddElectricalArcing()
-    {
-        // Cable ends remain against the damaged perimeter, safely outside the central 2.2 m walkway.
-        AddArc(new(-1.58f, 1.58f, -0.79f), new(0.55f, 0.25f, -0.45f)); // exposed cable bundle
-        AddArc(new(1.55f, 1.43f, -0.8f), new(-0.45f, 0.15f, -0.55f)); // severed service housing
-        AddArc(new(-1.48f, 2.55f, -0.91f), new(0.3f, -0.5f, -0.4f)); // broken overhead rib
-        AddArc(new(1.46f, 2.77f, -0.82f), new(-0.25f, -0.55f, -0.35f)); // torn upper plating
-        AddArc(new(-1.7f, 0.72f, -1.3f), new(0.35f, 0.55f, -0.25f)); // peeled lower hull plate
-    }
-
-    private void AddArc(Vector3 localPosition, Vector3 localDirection) => objects.Add(
-        new BrokenElectricalCableObject(TransformPoint(localPosition), TransformDirection(localDirection)));
 
     private void AddBrokenBreachFrame()
     {
