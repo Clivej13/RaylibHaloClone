@@ -71,6 +71,7 @@ public sealed class Game : IDisposable
         CombatUpdateResult combatResult = player.UpdateCombat(enemies, frameTime);
         hud.Update(player, combatResult.Hit, frameTime);
         weaponViewModel.Update(player.MovementBobSpeed, frameTime);
+        level.Update(frameTime);
         UpdateInteraction();
 
         if (combatResult.Fired)

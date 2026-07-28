@@ -19,3 +19,8 @@ public interface IResettableLevelObject : ILevelObject
 {
     void Reset();
 }
+
+public interface IUpdatableLevelObject : ILevelObject
+{
+    void Update(float deltaTime);
+}

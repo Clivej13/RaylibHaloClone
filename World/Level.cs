@@ -195,6 +195,12 @@ public sealed partial class Level
         }
     }
 
+    public void Update(float deltaTime)
+    {
+        foreach (IUpdatableLevelObject levelObject in levelObjects.OfType<IUpdatableLevelObject>())
+            levelObject.Update(deltaTime);
+    }
+
     public Vector3 ClampToArena(Vector3 position, float radius)
     {
         return BuildArenaLayout
