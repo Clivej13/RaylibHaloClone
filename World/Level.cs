@@ -70,6 +70,7 @@ public sealed partial class Level
     private readonly List<WorldInteractable> worldObjects = new();
     private readonly BoardingPodModule boardingPod;
     private readonly BoardingEntranceModule boardingEntrance;
+    private readonly BoardingPodCrashSiteModule boardingCrashSite;
     private readonly ShipLayoutBuilder shipLayout;
     private readonly List<ModuleConnection> moduleConnections = new();
     private readonly SpawnPointObject spawnPoint;
@@ -80,6 +81,7 @@ public sealed partial class Level
         shipLayout = new ShipLayoutBuilder();
         moduleConnections.AddRange(shipLayout.Connections);
         boardingEntrance = new BoardingEntranceModule(shipLayout.BoardingEntrance);
+        boardingCrashSite = new BoardingPodCrashSiteModule(boardingEntrance.CrashSiteOrigin, boardingEntrance.CrashSiteFacing);
         boardingPod = new BoardingPodModule(boardingEntrance.PodOrigin, boardingEntrance.PodFacing);
         if (LogShipLayoutIntegration)
             Console.WriteLine($"[Ship Layout] Origin: {shipLayout.Origin}; boarding entrance: {shipLayout.BoardingEntrance.Position}");
@@ -101,6 +103,7 @@ public sealed partial class Level
         }
         AddLevelObjects(boardingPod.Objects);
         AddLevelObjects(boardingEntrance.Objects);
+        AddLevelObjects(boardingCrashSite.Objects);
         AddLevelObjects(shipLayout.Objects);
         BuildInteractiveObjects();
     }
@@ -193,6 +196,12 @@ public sealed partial class Level
         {
             Raylib.DrawGrid((int)ArenaHalfSize * 2, 1f);
         }
+    }
+
+    public void Update(float deltaTime)
+    {
+        foreach (IUpdatableLevelObject levelObject in levelObjects.OfType<IUpdatableLevelObject>())
+            levelObject.Update(deltaTime);
     }
 
     public Vector3 ClampToArena(Vector3 position, float radius)
