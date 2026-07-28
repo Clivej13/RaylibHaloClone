@@ -66,6 +66,8 @@ public sealed class BoardingPodCrashSiteModule
         AddBrokenRib(new(-0.12f, 2.35f, -1.13f), new(0.32f, 0.72f, 0.22f));
 
         AddPeeledArmourAndSeams();
+        AddCollapsedStructure();
+        AddSeveredServices();
         AddHeatDamage();
     }
 
@@ -101,6 +103,80 @@ public sealed class BoardingPodCrashSiteModule
         AddDamageDetail(new(-1.3f, 0.19f, -1.61f), new(0.38f, 0.1f, 0.3f), ScorchColor, ScorchWireColor);
     }
 
+    private void AddCollapsedStructure()
+    {
+        // A second skin sits behind the existing torn perimeter. Every piece stays outside
+        // the 2.2 m-wide opening, but the stepped depths make the tube look driven through
+        // several armour courses instead of fitted into a doorway.
+        AddHullFragment(new(-1.72f, 1.32f, -1.08f), new(0.46f, 0.66f, 0.16f));
+        AddHullFragment(new(-1.88f, 2.52f, -1.24f), new(0.58f, 0.38f, 0.21f));
+        AddHullFragment(new(-1.42f, 2.76f, -0.9f), new(0.28f, 0.42f, 0.15f));
+        AddHullFragment(new(1.63f, 0.72f, -1.46f), new(0.5f, 0.54f, 0.19f));
+        AddHullFragment(new(1.82f, 1.48f, -1.04f), new(0.62f, 0.4f, 0.14f));
+        AddHullFragment(new(1.48f, 2.61f, -1.62f), new(0.31f, 0.52f, 0.12f));
+        AddHullFragment(new(-1.18f, 3.12f, -1.12f), new(0.34f, 0.16f, 0.38f));
+        AddHullFragment(new(1.13f, 3.06f, -1.73f), new(0.27f, 0.13f, 0.44f));
+
+        // Short overlapping tongues exaggerate the peeled edges without forming a straight
+        // jamb. Different colors expose the armour backing where the outer skin tore away.
+        AddDamageDetail(new(-1.26f, 0.87f, -1.67f), new(0.17f, 0.42f, 0.28f), HullHighlightColor);
+        AddDamageDetail(new(-1.39f, 1.92f, -1.79f), new(0.2f, 0.31f, 0.33f), BareSteelColor);
+        AddDamageDetail(new(-1.23f, 2.47f, -1.5f), new(0.14f, 0.26f, 0.36f), HullHighlightColor);
+        AddDamageDetail(new(1.29f, 0.96f, -1.63f), new(0.16f, 0.34f, 0.31f), BareSteelColor);
+        AddDamageDetail(new(1.37f, 1.86f, -1.5f), new(0.19f, 0.45f, 0.26f), HullHighlightColor);
+        AddDamageDetail(new(1.2f, 2.34f, -1.82f), new(0.13f, 0.29f, 0.4f), BareSteelColor);
+
+        // Bent beams are represented as offset runs with broken joints. This uses the same
+        // axis-aligned procedural boxes as the rest of the level while reading as buckled.
+        AddBrokenRib(new(-1.7f, 1.62f, -0.83f), new(0.16f, 1.12f, 0.18f));
+        AddBrokenRib(new(-1.58f, 2.28f, -0.75f), new(0.39f, 0.16f, 0.2f));
+        AddBrokenRib(new(-1.35f, 2.43f, -0.68f), new(0.15f, 0.46f, 0.18f));
+        AddBrokenRib(new(1.74f, 1.23f, -0.88f), new(0.18f, 0.86f, 0.2f));
+        AddBrokenRib(new(1.57f, 1.71f, -0.78f), new(0.5f, 0.17f, 0.18f));
+        AddBrokenRib(new(1.3f, 1.93f, -0.7f), new(0.16f, 0.58f, 0.2f));
+
+        // Broken diagonal braces become jagged stepped chains, kept above head height or
+        // outside the side edges of the clear central path.
+        AddBrokenBrace(new(-1.86f, 2.28f, -1.02f), new(0.38f, 0.12f, 0.12f));
+        AddBrokenBrace(new(-1.64f, 2.42f, -0.96f), new(0.28f, 0.12f, 0.12f));
+        AddBrokenBrace(new(-1.48f, 2.56f, -0.9f), new(0.2f, 0.12f, 0.12f));
+        AddBrokenBrace(new(1.88f, 2.54f, -0.92f), new(0.34f, 0.13f, 0.13f));
+        AddBrokenBrace(new(1.68f, 2.68f, -0.85f), new(0.27f, 0.13f, 0.13f));
+        AddBrokenBrace(new(1.5f, 2.81f, -0.78f), new(0.18f, 0.13f, 0.13f));
+
+        // Backing members extend toward the intact ship, visually tying the violent damage
+        // into the clean structure beyond without modifying any corridor object.
+        AddBrokenRib(new(-1.92f, 2.88f, -0.42f), new(0.2f, 0.2f, 1.08f));
+        AddBrokenRib(new(1.7f, 2.96f, -0.36f), new(0.18f, 0.18f, 0.84f));
+        AddDamageDetail(new(-1.97f, 1.08f, -0.38f), new(0.12f, 0.64f, 0.72f), SeamColor);
+        AddDamageDetail(new(1.92f, 1.38f, -0.3f), new(0.13f, 0.72f, 0.58f), SeamColor);
+    }
+
+    private void AddSeveredServices()
+    {
+        // Offset runs form cable bundles and pipes vanishing into the damaged hull. Ends are
+        // capped by dark housings and remain well outside the navigation opening.
+        AddService(new(-1.89f, 2.04f, -0.46f), new(0.07f, 0.07f, 0.92f), CableColor);
+        AddService(new(-1.82f, 1.94f, -0.68f), new(0.06f, 0.28f, 0.07f), CableColor);
+        AddService(new(-1.75f, 1.79f, -0.72f), new(0.22f, 0.06f, 0.07f), CableColor);
+        AddService(new(-1.61f, 1.72f, -0.75f), new(0.07f, 0.2f, 0.07f), CableColor);
+        AddService(new(-1.58f, 1.58f, -0.76f), new(0.15f, 0.09f, 0.1f), BlackenedSteelColor);
+
+        AddService(new(-1.99f, 1.84f, -0.38f), new(0.08f, 0.08f, 0.78f), CableDarkColor);
+        AddService(new(-1.93f, 1.68f, -0.62f), new(0.07f, 0.36f, 0.08f), CableDarkColor);
+        AddService(new(-1.84f, 1.48f, -0.66f), new(0.24f, 0.07f, 0.08f), CableDarkColor);
+
+        AddService(new(1.96f, 2.16f, -0.4f), new(0.11f, 0.11f, 0.86f), PipeColor);
+        AddService(new(1.91f, 1.94f, -0.68f), new(0.1f, 0.5f, 0.11f), PipeColor);
+        AddService(new(1.79f, 1.66f, -0.72f), new(0.32f, 0.1f, 0.11f), PipeColor);
+        AddService(new(1.58f, 1.59f, -0.76f), new(0.12f, 0.24f, 0.12f), PipeColor);
+        AddService(new(1.56f, 1.42f, -0.77f), new(0.18f, 0.13f, 0.15f), BlackenedSteelColor);
+
+        AddService(new(1.83f, 0.64f, -0.55f), new(0.07f, 0.72f, 0.07f), CableColor);
+        AddService(new(1.75f, 0.3f, -0.66f), new(0.24f, 0.07f, 0.08f), CableColor);
+        AddService(new(1.59f, 0.24f, -0.69f), new(0.09f, 0.18f, 0.11f), BlackenedSteelColor);
+    }
+
     private void AddDebrisField()
     {
         AddDebris(new(-0.8f, 0.08f, -1.34f), new(0.55f, 0.16f, 0.35f), HullPlateColor);
@@ -115,6 +191,12 @@ public sealed class BoardingPodCrashSiteModule
         AddDebris(new(0.98f, 0.07f, -0.38f), new(0.42f, 0.14f, 0.24f), BareSteelColor);
         AddDebris(new(-3.35f, 0.1f, -1.38f), new(0.48f, 0.2f, 0.46f), HullPlateColor);
         AddDebris(new(3.32f, 0.11f, -1.22f), new(0.52f, 0.22f, 0.34f), RibColor);
+        AddDebris(new(-1.34f, 0.09f, -0.54f), new(0.28f, 0.18f, 0.31f), HullPlateColor);
+        AddDebris(new(1.46f, 0.07f, -0.43f), new(0.36f, 0.14f, 0.26f), BareSteelColor);
+        AddDebris(new(-1.72f, 0.06f, -0.18f), new(0.24f, 0.12f, 0.38f), RibColor);
+        AddDebris(new(1.82f, 0.1f, -0.12f), new(0.31f, 0.2f, 0.29f), BlackenedSteelColor);
+        AddDebris(new(-2.08f, 0.08f, -0.52f), new(0.44f, 0.16f, 0.2f), HullPlateColor);
+        AddDebris(new(2.17f, 0.06f, -0.94f), new(0.22f, 0.12f, 0.41f), PipeColor);
 
         AddSolid(new Vector3(-3.25f, 0.38f, -0.95f), new Vector3(0.9f, 0.76f, 0.72f));
         AddSolid(new Vector3(3.18f, 0.32f, -0.76f), new Vector3(0.82f, 0.64f, 0.68f));
@@ -140,6 +222,12 @@ public sealed class BoardingPodCrashSiteModule
     private void AddBrokenRib(Vector3 localPosition, Vector3 localSize) =>
         AddDamageDetail(localPosition, localSize, RibColor, Color.Black, "Broken Hull Rib");
 
+    private void AddBrokenBrace(Vector3 localPosition, Vector3 localSize) =>
+        AddDamageDetail(localPosition, localSize, BraceColor, Color.Black, "Broken Hull Brace");
+
+    private void AddService(Vector3 localPosition, Vector3 localSize, Color color) =>
+        AddDamageDetail(localPosition, localSize, color, Color.Black, "Severed Hull Service");
+
     private void AddDebris(Vector3 localPosition, Vector3 localSize, Color color) =>
         AddDamageDetail(localPosition, localSize, color, Color.Black, "Hull Debris");
 
@@ -163,6 +251,10 @@ public sealed class BoardingPodCrashSiteModule
     private static readonly Color BareSteelColor = new(70, 72, 70, 255);
     private static readonly Color BlackenedSteelColor = new(32, 34, 33, 255);
     private static readonly Color RibColor = new(47, 52, 53, 255);
+    private static readonly Color BraceColor = new(57, 61, 60, 255);
+    private static readonly Color PipeColor = new(72, 67, 54, 255);
+    private static readonly Color CableColor = new(71, 49, 38, 255);
+    private static readonly Color CableDarkColor = new(38, 43, 40, 255);
     private static readonly Color SeamColor = new(37, 43, 46, 255);
     private static readonly Color DentColor = new(45, 51, 54, 255);
     private static readonly Color HeatTintColor = new(56, 45, 41, 255);
