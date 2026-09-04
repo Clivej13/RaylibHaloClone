@@ -39,7 +39,7 @@ public sealed class Game : IDisposable
         level = new Level();
         player = new Player(level.PlayerSpawnPosition, level.PlayerSpawnLookDirection);
         hud = new Hud();
-        enemies = CreateTestEnemies();
+        enemies = CreateEnemies();
         weaponViewModel = new WeaponViewModel();
     }
 
@@ -65,10 +65,14 @@ public sealed class Game : IDisposable
     private void UpdatePlaying(float frameTime)
     {
         accumulator += frameTime;
+        player.CaptureSimulationInput(
+            Raylib.IsKeyDown(KeyboardKey.W), Raylib.IsKeyDown(KeyboardKey.S),
+            Raylib.IsKeyDown(KeyboardKey.A), Raylib.IsKeyDown(KeyboardKey.D),
+            Raylib.IsKeyDown(KeyboardKey.LeftShift), Raylib.IsKeyPressed(KeyboardKey.Space));
 
         player.UpdateLook(Raylib.GetMouseDelta());
         player.UpdateShieldRecharge(frameTime);
-        CombatUpdateResult combatResult = player.UpdateCombat(enemies, frameTime);
+        CombatUpdateResult combatResult = player.UpdateCombat(enemies, level, frameTime);
         hud.Update(player, combatResult.Hit, frameTime);
         weaponViewModel.Update(player.MovementBobSpeed, frameTime);
         level.Update(frameTime);
@@ -112,7 +116,7 @@ public sealed class Game : IDisposable
     {
         player.Reset(level.PlayerSpawnPosition, level.PlayerSpawnLookDirection);
         enemies.Clear();
-        enemies.AddRange(CreateTestEnemies());
+        enemies.AddRange(CreateEnemies());
         hud.Reset(player);
         accumulator = 0f;
         matchState = MatchState.Playing;
@@ -184,11 +188,8 @@ public sealed class Game : IDisposable
                 continue;
             }
 
-            bool blocked = level.CollisionBoxes.Any(box =>
-            {
-                RayCollision obstruction = Raylib.GetRayCollisionBox(ray, box);
-                return obstruction.Hit && obstruction.Distance + 0.01f < collision.Distance;
-            });
+            bool blocked = level.TryRaycast(ray.Position, ray.Direction, collision.Distance, out WorldRayHit obstruction) &&
+                obstruction.Distance + 0.01f < collision.Distance;
             if (!blocked)
             {
                 closest = interactable;
@@ -218,14 +219,7 @@ public sealed class Game : IDisposable
         playerBox.Min.Y > exitBox.Min.Y && playerBox.Max.Y < exitBox.Max.Y &&
         playerBox.Min.Z > exitBox.Min.Z && playerBox.Max.Z < exitBox.Max.Z;
 
-    private static List<Enemy> CreateTestEnemies() =>
-    [
-        new Enemy(new Vector3(-16f, 0f, -22f)),
-        new Enemy(new Vector3(-16f, 0f, -10f)),
-        new Enemy(new Vector3(-16f, 0f, 2f)),
-        new Enemy(new Vector3(-16f, 0f, 14f)),
-        new Enemy(new Vector3(-16f, 0f, 26f))
-    ];
+    private List<Enemy> CreateEnemies() => level.EnemySpawns.Select(spawn => spawn.CreateEnemy()).ToList();
 
     public void Dispose()
     {

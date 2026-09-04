@@ -1,101 +1,77 @@
 # Raylib Halo Clone Prototype
 
-A Halo-inspired first-person shooter prototype built with C# and [Raylib-cs](https://github.com/ChrisDill/Raylib-cs). The project is a compact arena combat sandbox focused on responsive movement, readable HUD feedback, basic enemy encounters, objectives, switches, doors, and a generic interactable pickup/object foundation.
+A Halo-inspired first-person shooter prototype built with C# and Raylib-cs. The playable mission is a modular ship assembled from reusable corridors, rooms, boarding structures, aligned connections, doors, switches, and level objects.
 
-## Requirements
+## Requirements and commands
 
 - .NET 8 SDK or newer
-- A desktop environment capable of opening a Raylib window
-- NuGet access for restoring `Raylib-cs` version `8.0.0`
-
-## Build
+- A desktop environment for running the game
+- NuGet access for Raylib-cs 8.0.0 and test dependencies
 
 ```bash
 dotnet restore
 dotnet build -c Debug
-```
-
-## Run
-
-```bash
+dotnet test -c Debug
 dotnet run -c Debug
 ```
 
+The automated tests are headless and do not initialize a Raylib window.
+
 ## Controls
 
-- **Mouse**: Look around / aim crosshair
-- **W/A/S/D**: Move
-- **Left Shift**: Sprint
-- **Space**: Jump
-- **Left Mouse Button**: Fire the equipped weapon when armed
-- **R**: Reload the equipped weapon when armed
-- **H**: Use a medkit to heal health when damaged
-- **Q**: Use lethal equipment placeholder
-- **C**: Use special equipment placeholder
-- **1**: Equip Primary slot
-- **2**: Equip Secondary slot
-- **3**: Equip Sidearm slot
-- **E**: Pickup or interact with the object under the crosshair when close enough
-- **G**: Drop the equipped weapon into the world
-- **Enter**: Restart after victory or defeat
-- **Esc / window close**: Quit
+- Mouse: look and aim
+- W/A/S/D: move
+- Left Shift: sprint
+- Space: jump
+- Left Mouse: fire
+- R: reload
+- 1/2/3: select primary, secondary, or sidearm
+- E: interact with a targeted nearby switch or pickup
+- G: drop the equipped weapon
+- H: use a medkit
+- Q: use lethal equipment
+- C: use special equipment
+- Enter: restart after victory or defeat
+- Escape/window close: quit
 
-## Current Features
+## Current experience
 
-- **FPS movement**: first-person WASD movement, mouse look, sprinting, and jumping.
-- **Collision and platforming**: player collision against arena bounds, walls, doors, cover, reusable boarding pod and perimeter corridor modules, and a raised platforming route.
-- **Combat**: hitscan rifle, shotgun, and pistol firing with enemy hit detection, tracer feedback, muzzle flash, and recoil/kick.
-- **Weapon ammo and reload**: magazine ammo, reserve ammo, reload timing, safe unarmed input handling, and HUD reload status.
-- **Equipment resources**: stackable medkits, lethal equipment storage, and special equipment storage with HUD counts and placeholder use feedback.
-- **Player health and shield**: health damage, rechargeable shield, shield break feedback, and damage overlays.
-- **Enemy AI and combat**: enemies detect the player, move, strafe, check line of sight, aim, attack, take damage, and flash when hit.
-- **HUD**: crosshair, FPS/debug info, position/speed, objective text, enemy count, shield/health bars, weapon/ammo panel, reload status, hit marker, damage overlays, interaction prompts, and victory/defeat messaging.
-- **Objectives**: eliminate all targets, activate the extraction switch, then move into the extraction zone.
-- **Switches, doors, and lights**: light switch, boarding pod door switch, security door switch, powered door switch, extraction switch, doors, lights, and light fixtures are all represented in the level.
-- **Extraction, victory, defeat, and reset**: reaching the active extraction zone after completing objectives triggers victory; death triggers defeat; Enter resets the level.
-- **Interactable pickup system**: switches, pickups, and dropped objects use a shared interactable model with position, bounds, display text, active/consumed state, rendering, and interaction behavior.
-- **Crosshair interactions**: interactions are selected by camera position and look direction, require the object to be under the crosshair, and use a short activation distance.
-- **Medkits**: medkit pickups add to a stack instead of healing instantly; medkits heal health only when used and never affect shields.
-- **Weapon pickups and dropping**: world weapon pickups can be collected with E, and the current weapon can be dropped with G as a new world object. Dropping removes the weapon from its equipment slot instead of regenerating a replacement rifle.
-- **Object overlap prevention**: placed and dropped objects try deterministic nearby offsets when the preferred spawn position overlaps another pickup, interactable, or collision object.
+The player boards through a damaged pod breach and moves through a physically enclosed ship. Floors, hull structure, room walls, cover, sealed connections, and closed or locked doors provide collision; open doors stop colliding. There is no arena boundary clamp.
 
-## Equipment System
+The ship owns its player, enemy, extraction, and pickup placement data. Encounters are recreated from those definitions on restart. Declared medkit and weapon pickups are placed using deterministic collision and overlap avoidance, while dropped weapons remain mission-local and are cleared by reset.
 
-The equipment foundation remains intentionally lightweight without a full inventory UI or Resident Evil-style inventory management. The player has **Primary**, **Secondary**, and **Sidearm** weapon slots, stackable **Medkits**, a **Lethal** equipment slot, and a **Special** equipment slot. The current weapon is derived from the selected equipped weapon slot. Empty weapon, lethal, and special slots are allowed, so selecting or using empty slots safely does nothing and shows HUD feedback where appropriate.
+Combat includes the automatic MA5B rifle, M90 shotgun, and M6D pistol, with category-matched equipment slots, magazines, reserve ammunition, cooldowns, reloads, tracers, recoil, muzzle feedback, shields, health, and enemy attacks. Hitscan fire uses the same world ray-query foundation as line-of-sight and interaction obstruction: the nearest active solid stops a shot, closed and locked doors block it, and open doors do not.
 
-Current weapon content:
+Movement uses a fixed simulation step. Held movement state is sampled per rendered frame, while jump presses are buffered until the next eligible fixed step and consumed once. Combat, equipment, interactions, and UI commands remain frame-driven.
 
-- **Primary slot**: **MA5B Rifle**. Automatic, balanced damage, range, magazine size, and reserve ammo.
-- **Secondary slot**: **M90 Shotgun**. Semi-auto, higher damage, shorter range, slower fire rate, and smaller magazine. The test level includes a shotgun pickup.
-- **Sidearm slot**: **M6D Pistol**. Semi-auto, lower damage than the rifle, moderate range, slower fire cadence, and sidearm ammo.
+The mission loop is:
 
-Additional equipment:
+1. Leave the boarding pod and explore the connected ship modules.
+2. Fight the level-defined enemy encounter, using doors and ship geometry as cover.
+3. Use nearby switches to operate doors and restore ship lighting.
+4. Eliminate all targets, activate the extraction switch, and enter the extraction zone.
+5. Restart after victory or defeat for a clean mission state and default loadout.
 
-- **Medkit stack**: starts at **1/3**. Medkit pickups can be collected at full health while the stack is not full. Press **H** to heal health only; using a medkit at full health does not consume it.
-- **Lethal equipment slot**: placeholder foundation with **0/2** by default and no grenade physics yet. Press **Q** to attempt use; empty lethal storage shows `NO LETHAL AVAILABLE`.
-- **Special equipment slot**: placeholder foundation with **0/1** by default and no special behaviour yet. Press **C** to attempt use; empty special storage shows `NO SPECIAL AVAILABLE`.
+The default loadout is an MA5B rifle in Primary, an empty Secondary slot, an M6D pistol in Sidearm, one of three medkits, no lethals, and no special equipment. Weapon pickups replace their matching occupied slot and drop the replaced weapon nearby. Lethal and special slots currently provide capacity/use behavior and HUD feedback but do not yet create gameplay effects.
 
-The default mission loadout is an **MA5B Rifle** in Primary, an empty Secondary slot, an **M6D Pistol** in Sidearm, **1/3 Medkits**, **0/2 Lethals**, and **0/1 Special**. Weapon pickups go into their category-matched slot. If that slot is empty, the pickup is stored and equipped there; if it is full, the pickup replaces that slot and drops the old weapon nearby using the existing no-overlap placement rules. Restarting after victory or defeat restores the default mission loadout, so weapons and equipment used or dropped during a run reset only when the level restarts.
+## Level composition
 
-## Level Modules
+Ship construction follows the level-object and module-composition model:
 
-- The first reusable boarding pod module has been added in one arena corner. It is built from simple cube geometry, includes an aligned floor, roof, walls, exit opening, side-wall switch that opens its closed exit door, and player spawn facing the exit, and is placed without replacing the current arena or objectives.
-- A reusable perimeter corridor module now sits outside the boarding pod exit. It supports an origin, cardinal facing, configurable side door count, side-door spacing/margins, and optional breach gap; its cube-built floor, roof, hull wall, inner side door placeholders, end doors, linked switches, and collision boxes rotate together as one module.
+- `ILevelObject` represents renderable level content.
+- `ISolidLevelObject` contributes collision and ray obstruction.
+- `IResettableLevelObject` restores authored mission state.
+- Corridor and room modules expose aligned connection points.
+- `ModuleConnection` validates alignment, creates shared doors and controls, and locks sealed openings.
+- Level-owned spawn definitions describe enemy facing/archetype and pickup kind/position.
 
-## Gameplay Loop
+Static collision boxes are cached after construction. A lightweight iterator combines that cache with live door state without constructing collision lists in movement, AI, interaction, or weapon hot paths.
 
-1. **Eliminate targets**: Use movement, cover, shield recharge windows, and the rifle to defeat all enemies in the arena.
-2. **Use switches**: Aim at switches with the crosshair and press E when close enough to toggle lights or open doors.
-3. **Activate extraction**: Once all targets are down, find and activate the extraction switch.
-4. **Reach extraction zone**: Move fully into the active extraction zone to complete the match and trigger victory.
+## Next steps
 
-## Next Steps
-
-- Multiple weapon types with meaningful stat differences and switching rules
-- Ammo pickups and richer resource placement
-- Additional enemy varieties and encounter roles
-- Proper data-driven level loading
-- Audio for weapons, shields, UI, doors, switches, and ambience
-- UI polish for prompts, objective tracking, and menus
-- Real models/assets for weapons, enemies, pickups, and level geometry
-- Save/checkpoint system for longer levels
+- Add ammunition pickups and richer resource distribution.
+- Add enemy archetypes and encounter roles using spawn metadata.
+- Move authored ship layout and spawn definitions to external data.
+- Add grenade and special-equipment gameplay effects.
+- Add audio, production models, animation, menus, and objective UI polish.
+- Add checkpoints or saves for longer missions.

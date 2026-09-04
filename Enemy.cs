@@ -39,10 +39,11 @@ public sealed class Enemy
     private Vector3 lastShotStart;
     private Vector3 lastShotEnd;
 
-    public Enemy(Vector3 position, float health = 100f)
+    public Enemy(Vector3 position, float health = 100f, Vector3? facingDirection = null)
     {
         Position = position;
         Health = health;
+        this.facingDirection = MathUtils.SafeNormalize(facingDirection ?? Vector3.UnitZ, Vector3.UnitZ);
     }
 
     public Vector3 Position { get; private set; }
@@ -198,17 +199,8 @@ public sealed class Enemy
             return;
         }
 
-        Vector3 nextPosition = level.ClampToArena(Position + movement, Width / 2f);
-        BoundingBox nextHitbox = CreateHitbox(nextPosition);
-        foreach (BoundingBox box in level.CollisionBoxes)
-        {
-            if (Raylib.CheckCollisionBoxes(nextHitbox, box))
-            {
-                return;
-            }
-        }
-
-        Position = nextPosition;
+        Vector3 nextPosition = Position + movement;
+        if (!level.IntersectsSolid(CreateHitbox(nextPosition))) Position = nextPosition;
     }
 
     private bool HasLineOfSight(Player player, Level level)
@@ -217,18 +209,8 @@ public sealed class Enemy
         lastShotEnd = player.CameraPosition;
         Vector3 toPlayer = player.CameraPosition - shotStart;
         float distance = toPlayer.Length();
-        Ray ray = new(shotStart, Vector3.Normalize(toPlayer));
-
-        foreach (BoundingBox box in level.CollisionBoxes)
-        {
-            RayCollision collision = Raylib.GetRayCollisionBox(ray, box);
-            if (collision.Hit && collision.Distance < distance)
-            {
-                return false;
-            }
-        }
-
-        return true;
+        return !level.TryRaycast(shotStart, toPlayer, distance, out WorldRayHit obstruction) ||
+            obstruction.Distance + 0.01f >= distance;
     }
 
     private void FireAt(Player player)
