@@ -9,6 +9,7 @@
     <RootNamespace>RaylibHaloClone</RootNamespace>
   </PropertyGroup>
   <ItemGroup>
+    <Compile Remove="RaylibHaloClone.Tests/**/*.cs" />
     <PackageReference Include="Raylib-cs" Version="8.0.0" />
   </ItemGroup>
 </Project>

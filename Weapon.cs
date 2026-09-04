@@ -84,42 +84,33 @@ public sealed class Weapon
         reloadRemaining = ReloadTime;
     }
 
-    public WeaponFireResult Fire(Vector3 origin, Vector3 direction, IReadOnlyList<Enemy> enemies)
+    public WeaponFireResult Fire(Vector3 origin, Vector3 direction, IReadOnlyList<Enemy> enemies, IWorldQuery world)
     {
-        if (!CanFire)
-        {
-            return new WeaponFireResult(false, false, origin);
-        }
+        if (!CanFire) return new WeaponFireResult(false, false, origin);
 
         MagazineAmmo--;
         cooldownRemaining = FireCooldown;
-
-        Enemy? closestEnemy = null;
+        Vector3 normalized = MathUtils.SafeNormalize(direction, Vector3.UnitZ);
         float closestDistance = Range;
-        Ray ray = new(origin, Vector3.Normalize(direction));
+        Enemy? closestEnemy = null;
+        bool worldObstruction = world.TryRaycast(origin, normalized, Range, out WorldRayHit worldHit);
+        if (worldObstruction) closestDistance = worldHit.Distance;
 
         foreach (Enemy enemy in enemies)
         {
-            if (!enemy.IsAlive)
-            {
+            if (!enemy.IsAlive ||
+                !GeometryMath.TryRayBox(origin, normalized, enemy.Hitbox, closestDistance, out float distance))
                 continue;
-            }
-
-            RayCollision collision = Raylib.GetRayCollisionBox(ray, enemy.Hitbox);
-            if (collision.Hit && collision.Distance <= closestDistance)
+            if (distance < closestDistance || (!worldObstruction && distance <= closestDistance))
             {
-                closestDistance = collision.Distance;
+                closestDistance = distance;
                 closestEnemy = enemy;
+                worldObstruction = false;
             }
         }
 
-        if (closestEnemy is null)
-        {
-            return new WeaponFireResult(true, false, origin + Vector3.Normalize(direction) * Range);
-        }
-
-        closestEnemy.TakeDamage(Damage);
-        return new WeaponFireResult(true, true, origin + Vector3.Normalize(direction) * closestDistance);
+        if (closestEnemy is not null) closestEnemy.TakeDamage(Damage);
+        return new WeaponFireResult(true, closestEnemy is not null, origin + normalized * closestDistance);
     }
 
     private void FinishReload()

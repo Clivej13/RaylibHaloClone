@@ -32,6 +32,8 @@ public sealed class BrokenElectricalCableObject : IUpdatableLevelObject, IResett
     public Vector3 Size { get; } = new(0.25f, 0.25f, 0.25f);
     public float Interval { get; private set; }
     public int SparkCount { get; private set; }
+    public bool IsFlashing => flashRemaining > 0f;
+    public int ActiveSparkCount => sparks.Count;
 
     public void Update(float deltaTime)
     {

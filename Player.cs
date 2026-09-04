@@ -43,6 +43,12 @@ public sealed class Player
     private Vector3 lastWeaponTraceStart;
     private Vector3 lastWeaponTraceEnd;
     private float equipmentMessageRemaining;
+    private bool moveForward;
+    private bool moveBackward;
+    private bool moveLeft;
+    private bool moveRight;
+    private bool sprint;
+    private bool jumpBuffered;
 
 
     public Player(Vector3 spawnPosition, Vector3? spawnLookDirection = null)
@@ -187,6 +193,7 @@ public sealed class Player
         weaponTracerRemaining = 0f;
         muzzleFlashRemaining = 0f;
         ClearEquipmentMessage();
+        moveForward = moveBackward = moveLeft = moveRight = sprint = jumpBuffered = false;
         UpdateCamera();
     }
 
@@ -197,7 +204,7 @@ public sealed class Player
         UpdateCamera();
     }
 
-    public CombatUpdateResult UpdateCombat(IReadOnlyList<Enemy> enemies, float deltaTime)
+    public CombatUpdateResult UpdateCombat(IReadOnlyList<Enemy> enemies, IWorldQuery world, float deltaTime)
     {
         if (!IsAlive)
         {
@@ -237,7 +244,7 @@ public sealed class Player
         }
 
         Vector3 traceStart = CameraPosition + LookDirection * 0.45f - Vector3.UnitY * 0.12f;
-        WeaponFireResult fireResult = currentWeapon.Fire(CameraPosition, LookDirection, enemies);
+        WeaponFireResult fireResult = currentWeapon.Fire(CameraPosition, LookDirection, enemies, world);
         if (fireResult.Fired)
         {
             lastWeaponTraceStart = traceStart;
@@ -259,15 +266,16 @@ public sealed class Player
         }
 
         Vector3 input = GetMovementInput();
-        float targetSpeed = Raylib.IsKeyDown(KeyboardKey.LeftShift) ? SprintSpeed : WalkSpeed;
+        float targetSpeed = sprint ? SprintSpeed : WalkSpeed;
         Vector3 targetVelocity = input * targetSpeed;
         float accel = grounded ? Acceleration : AirAcceleration;
 
         velocity.X = MoveTowards(velocity.X, targetVelocity.X, accel * deltaTime);
         velocity.Z = MoveTowards(velocity.Z, targetVelocity.Z, accel * deltaTime);
 
-        if (grounded && Raylib.IsKeyPressed(KeyboardKey.Space))
+        if (grounded && jumpBuffered)
         {
+            jumpBuffered = false;
             velocity.Y = JumpVelocity;
             grounded = false;
         }
@@ -336,13 +344,23 @@ public sealed class Player
         // Placeholder hook for future shield impact audio.
     }
 
+    public void CaptureSimulationInput(bool forward, bool backward, bool left, bool right, bool isSprinting, bool jumpPressed)
+    {
+        moveForward = forward;
+        moveBackward = backward;
+        moveLeft = left;
+        moveRight = right;
+        sprint = isSprinting;
+        jumpBuffered |= jumpPressed;
+    }
+
     private Vector3 GetMovementInput()
     {
         Vector3 input = Vector3.Zero;
-        if (Raylib.IsKeyDown(KeyboardKey.W)) input += FlatForward;
-        if (Raylib.IsKeyDown(KeyboardKey.S)) input -= FlatForward;
-        if (Raylib.IsKeyDown(KeyboardKey.D)) input += Right;
-        if (Raylib.IsKeyDown(KeyboardKey.A)) input -= Right;
+        if (moveForward) input += FlatForward;
+        if (moveBackward) input -= FlatForward;
+        if (moveRight) input += Right;
+        if (moveLeft) input -= Right;
         return input.LengthSquared() > 1f ? Vector3.Normalize(input) : input;
     }
 
@@ -354,7 +372,6 @@ public sealed class Player
         MoveHorizontalAxis(level, velocity.Z * deltaTime, Axis.Z);
         MoveVertical(level, velocity.Y * deltaTime);
 
-        position = level.ClampToArena(position, Radius);
     }
 
     private void MoveHorizontalAxis(Level level, float delta, Axis axis)
@@ -374,8 +391,6 @@ public sealed class Player
             position.Z += delta;
         }
 
-        position = level.ClampToArena(position, Radius);
-
         foreach (BoundingBox box in level.CollisionBoxes)
         {
             if (!ShouldResolveHorizontalCollision(previousPosition, position, box, axis, delta))
@@ -394,7 +409,6 @@ public sealed class Player
                 velocity.Z = 0f;
             }
 
-            position = level.ClampToArena(position, Radius);
         }
     }
 

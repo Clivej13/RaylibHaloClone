@@ -5,7 +5,7 @@ namespace RaylibHaloClone;
 /// <summary>Describes an open module doorway in world space. The outward normal points away from its owning room.</summary>
 public sealed class ModuleConnectionPoint
 {
-    internal ModuleConnectionPoint(string id, Vector3 position, Vector3 size, Vector3 outwardNormal, Vector3 buttonOffset)
+    public ModuleConnectionPoint(string id, Vector3 position, Vector3 size, Vector3 outwardNormal, Vector3 buttonOffset)
     {
         Id = id;
         Position = position;

@@ -58,7 +58,7 @@ public sealed class Door : ISolidLevelObject, IResettableLevelObject
         if (State == DoorState.Locked) return false;
         if (State == DoorState.Open)
         {
-            if (Raylib.CheckCollisionBoxes(CollisionBox, obstruction)) return false;
+            if (GeometryMath.Intersects(CollisionBox, obstruction)) return false;
             State = DoorState.ClosedUnlocked;
         }
         else
